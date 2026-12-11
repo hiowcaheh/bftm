@@ -89,7 +89,7 @@ function Detail() {
       {back}
 
       <Card className="flex items-center gap-3.5 p-4">
-        <span className="relative shrink-0">
+        <span className="relative flex shrink-0">
           <Avatar name={person.name} path={person.avatar_path} size="lg" />
           <NutDot size="lg" />
         </span>

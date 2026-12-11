@@ -14,6 +14,8 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { useEmployees } from '../hooks';
 import { AddEmployeeSheet } from '../components/AddEmployeeSheet';
 import { AnnouncementSheet } from '../components/AnnouncementSheet';
+import { NutDot } from '@/features/orzeszki/components/Bits';
+import { currentOrzeszekIds, useOrzeszki } from '@/features/orzeszki/hooks';
 
 export default function EmployeesPage() {
   const { user } = useSession();
@@ -24,6 +26,9 @@ export default function EmployeesPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const isAdmin = user?.role === 'admin';
+  // orzeszki widzi tylko admin (RLS) — u innych lista jest pusta
+  const orzeszki = useOrzeszki(isAdmin);
+  const nutIds = useMemo(() => currentOrzeszekIds(orzeszki.data), [orzeszki.data]);
 
   // osoby z archiwum mają osobny ekran (Archiwum) — na liście Zespołu ich nie ma
   const archivedCount = (employees.data ?? []).filter((e) => e.archived_at).length;
@@ -78,7 +83,12 @@ export default function EmployeesPage() {
           {filtered.map((emp) => (
             <ListRow
               key={emp.id}
-              leading={<Avatar name={emp.full_name} path={emp.avatar_path} />}
+              leading={
+                <span className="relative flex shrink-0">
+                  <Avatar name={emp.full_name} path={emp.avatar_path} />
+                  {nutIds.includes(emp.id) && <NutDot />}
+                </span>
+              }
               title={
                 <span className="flex items-center gap-2">
                   {emp.full_name}
@@ -86,6 +96,7 @@ export default function EmployeesPage() {
                   {emp.role === 'admin' && emp.id === user?.id && (
                     <Badge tone="accent">Admin</Badge>
                   )}
+                  {nutIds.includes(emp.id) && <Badge tone="warning">{t('orz.badge')}</Badge>}
                   {!emp.active && <Badge tone="error">{t('emp.inactive')}</Badge>}
                 </span>
               }

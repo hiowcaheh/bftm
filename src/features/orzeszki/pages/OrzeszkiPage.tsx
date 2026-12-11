@@ -141,7 +141,7 @@ function PersonCard({
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3">
-        <span className="relative shrink-0">
+        <span className="relative flex shrink-0">
           <Avatar name={p.name} path={p.avatar_path} />
           <NutDot />
         </span>

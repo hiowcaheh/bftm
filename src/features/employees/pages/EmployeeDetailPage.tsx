@@ -57,6 +57,9 @@ import { PERMISSION_GROUPS } from '../permissionLabels';
 import { generateTempPassword } from '../types';
 import { TempPasswordDialog } from '../components/TempPasswordDialog';
 import { OnlineBadge } from '../components/OnlineBadge';
+import { OrzeszekFlagCard } from '@/features/orzeszki/components/FlagCard';
+import { NutDot } from '@/features/orzeszki/components/Bits';
+import { isOrzeszekNow, useOrzeszki } from '@/features/orzeszki/hooks';
 
 const ACTIVITY_KEYS: Record<string, string> = {
   login: 'emp.actLogin',
@@ -86,6 +89,7 @@ export default function EmployeeDetailPage() {
   const archiveEmployee = useArchiveEmployee();
   const restoreEmployee = useRestoreEmployee();
   const addCompensation = useAddCompensation(id);
+  const orzeszki = useOrzeszki(isAdmin);
 
   const privateData = useEmployeePrivate(id, isAdmin);
   const savePrivate = useSaveEmployeePrivate(id);
@@ -130,6 +134,7 @@ export default function EmployeeDetailPage() {
   // do tego czasu bez przycisku, żeby nie wołać nieistniejącego RPC.
   const archiveReady = 'archived_at' in emp;
   const currentWage = compensation.data?.[0];
+  const isOrzeszek = isAdmin && isOrzeszekNow(orzeszki.data, emp.id);
 
   const togglePerm = (flag: keyof PermissionMap, value: boolean) => {
     const next = { ...perms, [flag]: value };
@@ -206,12 +211,25 @@ export default function EmployeeDetailPage() {
         <ArrowLeft className="size-4" /> {isArchived ? t('emp.archive') : t('nav.employees')}
       </button>
 
+      {/* Orzeszek: tylko admin i tylko dla pracownika (admin nie może być orzeszkiem) */}
+      {isAdmin && emp.role === 'employee' && (
+        <OrzeszekFlagCard
+          profileId={emp.id}
+          name={emp.full_name}
+          currentWage={currentWage?.hourly_wage ?? null}
+        />
+      )}
+
       <Card className="flex items-center gap-4 p-4">
-        <Avatar name={emp.full_name} path={emp.avatar_path} size="lg" />
+        <span className="relative flex shrink-0">
+          <Avatar name={emp.full_name} path={emp.avatar_path} size="lg" />
+          {isOrzeszek && <NutDot size="lg" />}
+        </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">{emp.full_name}</h1>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {emp.role === 'admin' && <Badge tone="accent">Admin</Badge>}
+            {isOrzeszek && <Badge tone="warning">{t('orz.badge')}</Badge>}
             <OnlineBadge lastSeen={emp.last_seen_at} />
             {isArchived ? (
               <Badge>
