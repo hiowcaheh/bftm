@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.70.0 — Orzeszki: zapłać kwotą (2026-12-11)
+
+- W oknie „Zapłać” przełącznik **Godziny | Kwota**. W „Kwocie” wpisujesz, ile
+  dałeś (np. 5 000 kr), a aplikacja zaznacza najbliższą liczbę pełnych godzin
+  (przy remisie mniej godzin). „Wszystko” wpisuje wartość wszystkich
+  zatwierdzonych, niezapłaconych godzin.
+- Karta pod polem: ile godzin będzie zapłaconych i za jakie dni, porównanie
+  z sąsiednią możliwością (np. „31 h to 4 960 kr, bliżej 5 000 kr niż 32 h”)
+  i dzień zapłacony tylko w części.
+- Zapisuje się kwota faktycznie dana. Różnica zostaje w rozliczeniu miesiąca
+  („Zostało” albo „Nadpłata”).
+- Za mało (mniej niż pół godziny pracy) albo za dużo (więcej, niż warte są
+  wszystkie zatwierdzone godziny): komunikat i zapis zablokowany. Tę samą regułę
+  pilnuje baza: funkcja `orzeszek_pay_amount` (migracja 0087).
+- Lista Orzeszków: gdy wszystkie godziny są zapłacone, a zostało parę koron,
+  znaczek pokazuje kwotę zamiast „Zostało 0 h”.
+
 ## 0.69.0 — Orzeszki (2026-12-11)
 
 - Nowa zakładka **Orzeszki** w „Więcej”, zaraz pod „Zespołem” (ikona orzecha).
