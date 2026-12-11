@@ -82,6 +82,14 @@ export const qk = {
     compensation: (id: string) => ['employees', 'compensation', id] as const,
     pushStatus: () => ['employees', 'push-status'] as const,
   },
+  orzeszki: {
+    all: ['orzeszki'] as const,
+    list: () => ['orzeszki', 'list'] as const,
+    month: (month: string) => ['orzeszki', 'month', month] as const,
+    outstanding: () => ['orzeszki', 'outstanding'] as const,
+    days: (profileId: string, month: string) => ['orzeszki', 'days', profileId, month] as const,
+    paid: (from: string, to: string) => ['orzeszki', 'paid', from, to] as const,
+  },
   expenses: {
     all: ['expenses'] as const,
     list: (filters?: Record<string, unknown>) =>

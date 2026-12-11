@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   'visualizations_manage',
   'visualizations_work',
   'results_view',
+  'orzeszki_view',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -41,8 +42,8 @@ export type PermissionMap = Partial<Record<Permission, boolean>>;
  */
 export const EXPLICIT_PERMISSIONS: readonly Permission[] = ['hours_bulk_add', 'results_view'];
 
-/** Flagi wyłącznie dla adminów — pracownik ich nie dostanie (Rezultat). */
-export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = ['results_view'];
+/** Flagi wyłącznie dla adminów — pracownik ich nie dostanie (Rezultat, Orzeszki). */
+export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = ['results_view', 'orzeszki_view'];
 
 /** Flaga wymaga innej (np. masowe godziny → edycja godzin wszystkich). */
 export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {

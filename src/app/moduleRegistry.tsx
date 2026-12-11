@@ -14,6 +14,7 @@ import {
   MapPin,
   Settings,
   TrendingUp,
+  Nut,
 } from 'lucide-react';
 import type { LucideProps } from 'lucide-react';
 import type { Permission } from '@/lib/permissions';
@@ -103,6 +104,15 @@ export const modules: AppModule[] = [
     requiredPermission: 'employees_view',
     navPlacement: 'more',
     element: lazy(() => import('@/features/employees/pages/EmployeesPage')),
+  },
+  {
+    id: 'orzeszki',
+    label: 'Orzeszki',
+    icon: Nut,
+    path: '/orzeszki',
+    requiredPermission: 'orzeszki_view',
+    navPlacement: 'more',
+    element: lazy(() => import('@/features/orzeszki/pages/OrzeszkiPage')),
   },
   {
     id: 'reports',
