@@ -443,6 +443,10 @@ export default function DashboardPage() {
                 <span className="min-w-0 truncate text-sm">
                   <span className="font-medium">{seesAll ? e.employeeName : e.projectName}</span>{' '}
                   {seesAll && <span className="text-text-secondary">— {e.projectName}</span>}
+                  {/* pracownik: kilka wpisów na jednym projekcie rozróżnia aktywność */}
+                  {!seesAll && e.activityName && (
+                    <span className="text-text-secondary">· {e.activityName}</span>
+                  )}
                 </span>
                 <span className="tabular-nums shrink-0 text-sm font-semibold">
                   {num(e.hours)} h

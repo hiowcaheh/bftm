@@ -68,6 +68,8 @@ export async function fetchKpi(
 export interface TodayEntry {
   employeeName: string;
   projectName: string;
+  /** Pracownik widzi przy wpisie, co robił (kilka wpisów na jednym projekcie). */
+  activityName: string | null;
   hours: number;
 }
 
@@ -87,8 +89,11 @@ export async function fetchToday(): Promise<TodayInfo> {
   const [entriesRes, absencesRes] = await Promise.all([
     supabase
       .from('work_hours')
-      .select('hours, employee:profiles!employee_id(full_name), project:projects(name)')
-      .eq('date', today),
+      .select(
+        'hours, employee:profiles!employee_id(full_name), project:projects(name), activity:project_activities(name)',
+      )
+      .eq('date', today)
+      .order('created_at'),
     supabase
       .from('absences')
       .select('type, employee:profiles!employee_id(full_name)')
@@ -103,9 +108,11 @@ export async function fetchToday(): Promise<TodayInfo> {
       hours: number;
       employee: { full_name: string } | null;
       project: { name: string } | null;
+      activity: { name: string } | null;
     }>).map((e) => ({
       employeeName: e.employee?.full_name ?? '?',
       projectName: e.project?.name ?? '?',
+      activityName: e.activity?.name ?? null,
       hours: e.hours,
     })),
     absences: (absencesRes.data as unknown as Array<{
