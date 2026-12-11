@@ -41,6 +41,29 @@ type EmployeeCompensationRow = {
   created_at: string;
 }
 
+/** Okres, w którym pracownik jest orzeszkiem (0086); until = null → trwa. */
+type OrzeszekRow = {
+  id: string;
+  profile_id: string;
+  since: string;
+  until: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
+/** Płatność orzeszka w godzinach (0086); kwota liczona na serwerze. */
+type OrzeszekPaymentRow = {
+  id: string;
+  profile_id: string;
+  month: string;
+  hours: number;
+  amount: number;
+  paid_on: string;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 type ClientRow = {
   id: string;
   name: string;
@@ -364,6 +387,12 @@ export type Database = {
         Partial<EmployeeCompensationRow> &
           Pick<EmployeeCompensationRow, 'profile_id' | 'hourly_wage' | 'valid_from'>
       >;
+      orzeszki: TableDef<OrzeszekRow, Partial<OrzeszekRow> & Pick<OrzeszekRow, 'profile_id' | 'since'>>;
+      orzeszki_payments: TableDef<
+        OrzeszekPaymentRow,
+        Partial<OrzeszekPaymentRow> &
+          Pick<OrzeszekPaymentRow, 'profile_id' | 'month' | 'hours' | 'amount'>
+      >;
       clients: TableDef<ClientRow, Partial<ClientRow> & Pick<ClientRow, 'name'>>;
       projects: TableDef<ProjectRow, Partial<ProjectRow> & Pick<ProjectRow, 'name'>>;
       project_invoices: TableDef<
@@ -606,6 +635,25 @@ export type Database = {
           expenses: number;
         }>;
       };
+      orzeszki_month: { Args: { p_month: string }; Returns: Json };
+      orzeszki_outstanding: { Args: Record<PropertyKey, never>; Returns: Json };
+      orzeszek_days: { Args: { p_profile: string; p_month: string }; Returns: Json };
+      orzeszki_paid_entries: { Args: { p_from: string; p_to: string }; Returns: string[] };
+      orzeszek_pay: {
+        Args: {
+          p_profile: string;
+          p_month: string;
+          p_hours: number;
+          p_paid_on?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      admin_orzeszek_on: {
+        Args: { p_profile: string; p_rate: number; p_since: string };
+        Returns: undefined;
+      };
+      admin_orzeszek_off: { Args: { p_profile: string; p_until?: string | null }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

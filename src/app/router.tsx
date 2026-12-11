@@ -13,6 +13,7 @@ const ChangePasswordPage = lazy(() => import('@/features/auth/pages/ChangePasswo
 const EmployeeDetailPage = lazy(
   () => import('@/features/employees/pages/EmployeeDetailPage'),
 );
+const OrzeszekDetailPage = lazy(() => import('@/features/orzeszki/pages/OrzeszekDetailPage'));
 const EmployeesArchivePage = lazy(
   () => import('@/features/employees/pages/EmployeesArchivePage'),
 );
@@ -145,6 +146,14 @@ export function AppRouter() {
                 element={
                   <RequirePerm permission="employees_view">
                     <EmployeeDetailPage />
+                  </RequirePerm>
+                }
+              />
+              <Route
+                path="/orzeszki/:id"
+                element={
+                  <RequirePerm permission="orzeszki_view">
+                    <OrzeszekDetailPage />
                   </RequirePerm>
                 }
               />
