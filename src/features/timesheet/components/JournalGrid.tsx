@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { eachDayOfInterval, format, isToday, isWeekend } from 'date-fns';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Coins, Nut, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { Sheet } from '@/components/ui/Sheet';
@@ -22,16 +22,22 @@ interface JournalGridProps {
   onEditEntry?: (entry: WorkHoursEntry) => void;
   /** Klik w pustą komórkę → dodanie godzin z ustawionym pracownikiem i dniem. */
   onAddForCell?: (employeeId: string, date: string) => void;
+  /** Tylko admin: wpisy orzeszków już zapłacone (niebieskie „Zapłacone”). */
+  paidIds?: string[];
+  /** Tylko admin: kto jest teraz orzeszkiem (orzech przy imieniu). */
+  orzeszekIds?: string[];
 }
 
 interface CellInfo {
   sum: number;
   allApproved: boolean;
+  allPaid: boolean;
 }
 
 /**
  * Siatka dziennika: pracownicy × dni. Czerwona komórka = szkice,
- * zielona = wszystkie godziny zatwierdzone (do wypłaty). Kropka w kolorze
+ * zielona = wszystkie godziny zatwierdzone (do wypłaty), niebieska (tylko admin)
+ * = godziny orzeszka już zapłacone. Kropka w kolorze
  * typu = nieobecność. Tap → szczegóły dnia z możliwością edycji wpisów.
  */
 export function JournalGrid({
@@ -42,6 +48,8 @@ export function JournalGrid({
   employees,
   onEditEntry,
   onAddForCell,
+  paidIds,
+  orzeszekIds,
 }: JournalGridProps) {
   const days = useMemo(() => eachDayOfInterval({ start: from, end: to }), [from, to]);
   const [selected, setSelected] = useState<{ employeeId: string; date: string } | null>(null);
@@ -57,17 +65,23 @@ export function JournalGrid({
     return entry.employee_id === user?.id && entry.status === 'draft';
   };
 
+  // Set tylko lokalnie w komponencie (w cache trzymamy tablice)
+  const paidSet = useMemo(() => new Set(paidIds ?? []), [paidIds]);
+  const orzSet = useMemo(() => new Set(orzeszekIds ?? []), [orzeszekIds]);
+  const showPaidLegend = paidSet.size > 0 || employees.some((e) => orzSet.has(e.id));
+
   const hoursByCell = useMemo(() => {
     const map = new Map<string, CellInfo>();
     for (const e of entries) {
       const key = `${e.employee_id}|${e.date}`;
-      const cell = map.get(key) ?? { sum: 0, allApproved: true };
+      const cell = map.get(key) ?? { sum: 0, allApproved: true, allPaid: true };
       cell.sum += e.hours;
       if (e.status === 'draft') cell.allApproved = false;
+      if (!paidSet.has(e.id)) cell.allPaid = false;
       map.set(key, cell);
     }
     return map;
-  }, [entries]);
+  }, [entries, paidSet]);
 
   const absenceByCell = useMemo(() => {
     const map = new Map<string, AbsenceWithEmployee>();
@@ -143,7 +157,14 @@ export function JournalGrid({
             {employees.map((emp) => (
               <tr key={emp.id} className="border-b border-line last:border-0">
                 <td className="sticky left-0 z-10 max-w-28 truncate bg-white p-2 font-medium">
-                  {emp.full_name.split(' ')[0]}
+                  {orzSet.has(emp.id) ? (
+                    <span className="flex min-w-0 items-center gap-1">
+                      <span className="truncate">{emp.full_name.split(' ')[0]}</span>
+                      <Nut aria-label={t('orz.badge')} className="size-3 shrink-0 text-warning" />
+                    </span>
+                  ) : (
+                    emp.full_name.split(' ')[0]
+                  )}
                 </td>
                 {days.map((d) => {
                   const key = `${emp.id}|${format(d, 'yyyy-MM-dd')}`;
@@ -156,9 +177,11 @@ export function JournalGrid({
                         className={cn(
                           'tabular-nums flex h-9 w-full min-w-8 items-center justify-center rounded-lg font-semibold',
                           cell &&
-                            (cell.allApproved
-                              ? 'bg-success-soft text-success'
-                              : 'bg-accent-soft text-accent'),
+                            (cell.allPaid
+                              ? 'bg-info-soft text-info'
+                              : cell.allApproved
+                                ? 'bg-success-soft text-success'
+                                : 'bg-accent-soft text-accent'),
                           !cell && absence && 'text-white',
                           !cell && !absence && isWeekend(d) && 'bg-surface/50',
                           !cell && !absence && onAddForCell && 'active:bg-surface',
@@ -219,6 +242,12 @@ export function JournalGrid({
           <span className="size-3 rounded bg-success-soft ring-1 ring-success/30" />{' '}
           {t('ts.legendApproved')}
         </span>
+        {showPaidLegend && (
+          <span className="flex items-center gap-1.5">
+            <span className="size-3 rounded bg-info-soft ring-1 ring-info/30" />{' '}
+            {t('orz.legendPaid')}
+          </span>
+        )}
         <span className="flex items-center gap-1.5">
           <span className="size-3 rounded" style={{ backgroundColor: ABSENCE_TYPE_COLORS.sick }} />{' '}
           {t('ts.legendAbsence')}
@@ -269,9 +298,15 @@ export function JournalGrid({
                     {[e.activity?.name, e.description].filter(Boolean).join(' • ')}
                   </p>
                 )}
-                <Badge tone={HOURS_STATUS_TONES[e.status]} className="mt-1">
-                  {t(`hstatus.${e.status}`)}
-                </Badge>
+                {paidSet.has(e.id) ? (
+                  <Badge tone="info" className="mt-1">
+                    <Coins className="size-3" /> {t('orz.paid')}
+                  </Badge>
+                ) : (
+                  <Badge tone={HOURS_STATUS_TONES[e.status]} className="mt-1">
+                    {t(`hstatus.${e.status}`)}
+                  </Badge>
+                )}
               </div>
               <span className="tabular-nums shrink-0 text-sm font-semibold">
                 {hours(e.hours)}

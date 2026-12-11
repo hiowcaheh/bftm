@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock, Pencil, Trash2, Copy } from 'lucide-react';
+import { Clock, Coins, Pencil, Trash2, Copy } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -17,12 +17,32 @@ interface EntryListProps {
   onEdit: (entry: WorkHoursEntry) => void;
   /** Duplikuj = otwórz formularz nowego wpisu wypełniony jak wzór (data: dziś) */
   onDuplicate: (entry: WorkHoursEntry) => void;
+  /** Tylko admin: wpisy orzeszków już zapłacone (niebieskie „Zapłacone”). */
+  paidIds?: string[];
 }
 
 /** Lista wpisów pogrupowana po dniach; tap → akcje (edytuj/duplikuj/usuń). */
-export function EntryList({ entries, showEmployee, onEdit, onDuplicate }: EntryListProps) {
+export function EntryList({
+  entries,
+  showEmployee,
+  onEdit,
+  onDuplicate,
+  paidIds,
+}: EntryListProps) {
   const { user, can } = useSession();
   const t = useT();
+  const paidSet = useMemo(() => new Set(paidIds ?? []), [paidIds]);
+  // Zapłacony wpis orzeszka: niebieski znaczek zamiast statusu (widzi tylko admin)
+  const statusBadge = (entry: WorkHoursEntry, className?: string) =>
+    paidSet.has(entry.id) ? (
+      <Badge tone="info" className={className}>
+        <Coins className="size-3" /> {t('orz.paid')}
+      </Badge>
+    ) : (
+      <Badge tone={HOURS_STATUS_TONES[entry.status]} className={className}>
+        {t(`hstatus.${entry.status}`)}
+      </Badge>
+    );
   const deleteEntry = useDeleteEntry();
   const [selected, setSelected] = useState<WorkHoursEntry | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -73,9 +93,7 @@ export function EntryList({ entries, showEmployee, onEdit, onDuplicate }: EntryL
                 title={
                   <span className="flex items-center gap-2">
                     {showEmployee ? entry.employee?.full_name : entry.project?.name}
-                    <Badge tone={HOURS_STATUS_TONES[entry.status]}>
-                      {t(`hstatus.${entry.status}`)}
-                    </Badge>
+                    {statusBadge(entry)}
                   </span>
                 }
                 subtitle={
@@ -101,9 +119,7 @@ export function EntryList({ entries, showEmployee, onEdit, onDuplicate }: EntryL
       >
         {selected && (
           <div className="flex flex-col gap-3">
-            <Badge tone={HOURS_STATUS_TONES[selected.status]} className="self-start">
-              {t(`hstatus.${selected.status}`)}
-            </Badge>
+            {statusBadge(selected, 'self-start')}
             <p className="text-sm text-text-secondary">
               {selected.employee?.full_name} • {dateLong(selected.date)}
               {selected.activity && (

@@ -24,6 +24,8 @@ function invalidateHours(queryClient: ReturnType<typeof useQueryClient>) {
   // podpowiedzi „do zafakturowania" zależą od statusu godzin
   void queryClient.invalidateQueries({ queryKey: qk.finance.all });
   void queryClient.invalidateQueries({ queryKey: qk.results.all });
+  // zatwierdzenie/edycja zmienia, które godziny orzeszków są zapłacone
+  void queryClient.invalidateQueries({ queryKey: qk.orzeszki.all });
 }
 
 /** Ostatni własny wpis sprzed dziś (szablon „Jak wczoraj"). */
