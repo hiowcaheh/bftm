@@ -234,7 +234,7 @@ const pl: Dict = {
     updated: 'Wpis zaktualizowany',
     errUpdate: 'Nie udało się zapisać — rozliczone wpisy zmienia tylko administrator',
     errDuplicate:
-      'Na ten dzień jest już wpis w tym projekcie z tą samą aktywnością — wybierz inną aktywność albo popraw tamten wpis',
+      'Na ten dzień jest już wpis w tym projekcie z tą samą aktywnością. Wybierz inną aktywność albo popraw tamten wpis.',
     errDuplicateBulk: 'Któraś z osób ma już wpis na ten dzień w tym projekcie — odznacz ją albo edytuj jej wpis',
     errDuplicateOther: 'Na ten dzień jest już inny wpis w tym projekcie z tą samą aktywnością',
     deleted: 'Wpis usunięty',
@@ -1151,7 +1151,7 @@ const pl: Dict = {
     empty: 'Nie masz jeszcze żadnych powiadomień.',
     allRead: 'Wszystkie oznaczone jako przeczytane',
     hoursApproved: 'Godziny zatwierdzone',
-    hoursApprovedBody: '{h} h — zatwierdzone do wypłaty',
+    hoursApprovedBody: '{h} h zatwierdzone do wypłaty',
     payslipBody: 'Twoja specyfikacja wypłaty za {month} jest już dostępna w aplikacji.',
   },
   ui: {
@@ -1553,7 +1553,7 @@ const sv: Dict = {
     updated: 'Posten uppdaterad',
     errUpdate: 'Det gick inte att spara — fakturerade poster ändras endast av administratören',
     errDuplicate:
-      'Det finns redan en post i det här projektet med samma aktivitet denna dag — välj en annan aktivitet eller ändra den posten',
+      'Det finns redan en post i det här projektet med samma aktivitet denna dag. Välj en annan aktivitet eller ändra den posten.',
     errDuplicateBulk:
       'Någon av personerna har redan en post i det här projektet denna dag — avmarkera personen eller redigera posten',
     errDuplicateOther: 'Det finns redan en annan post i det här projektet med samma aktivitet denna dag',
@@ -2466,7 +2466,7 @@ const sv: Dict = {
     empty: 'Du har inga notiser än.',
     allRead: 'Alla markerade som lästa',
     hoursApproved: 'Timmar godkända',
-    hoursApprovedBody: '{h} h — godkända för lön',
+    hoursApprovedBody: '{h} h godkända för lön',
     payslipBody: 'Din lönespecifikation för {month} finns nu i appen.',
   },
   ui: {
@@ -2862,7 +2862,7 @@ const en: Dict = {
     updated: 'Entry updated',
     errUpdate: 'Could not save — invoiced entries can only be changed by an administrator',
     errDuplicate:
-      'There is already an entry on this project with the same activity for that day — pick another activity or edit that entry',
+      'There is already an entry on this project with the same activity for that day. Pick another activity or edit that entry.',
     errDuplicateBulk:
       'One of the people already has an entry on this project for that day — deselect them or edit their entry',
     errDuplicateOther: 'Another entry on this project with the same activity already exists for that day',
@@ -3775,7 +3775,7 @@ const en: Dict = {
     empty: "You don't have any notifications yet.",
     allRead: 'All marked as read',
     hoursApproved: 'Hours approved',
-    hoursApprovedBody: '{h} h — approved for payroll',
+    hoursApprovedBody: '{h} h approved for payroll',
     payslipBody: 'Your payslip for {month} is now available in the app.',
   },
   ui: {
@@ -4177,7 +4177,7 @@ const uk: Dict = {
     updated: 'Запис оновлено',
     errUpdate: 'Не вдалося зберегти — розраховані записи змінює лише адміністратор',
     errDuplicate:
-      'На цей день уже є запис у цьому проєкті з тією ж активністю — виберіть іншу активність або виправте той запис',
+      'На цей день уже є запис у цьому проєкті з тією ж активністю. Виберіть іншу активність або виправте той запис.',
     errDuplicateBulk:
       'Хтось із працівників уже має запис у цьому проєкті на цей день — зніміть позначку або відредагуйте його запис',
     errDuplicateOther: 'На цей день уже є інший запис у цьому проєкті з тією ж активністю',
@@ -5090,7 +5090,7 @@ const uk: Dict = {
     empty: 'У вас ще немає сповіщень.',
     allRead: 'Усі позначено як прочитані',
     hoursApproved: 'Години затверджено',
-    hoursApprovedBody: '{h} год — затверджено до виплати',
+    hoursApprovedBody: '{h} год затверджено до виплати',
     payslipBody: 'Ваш розрахунковий листок за {month} уже доступний у застосунку.',
   },
   ui: {
