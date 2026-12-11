@@ -128,6 +128,24 @@ export async function payOrzeszek(input: {
   if (error) throw orzError(error);
 }
 
+/** Płatność kwotą: serwer sam dobiera najbliższą liczbę pełnych godzin (0087). */
+export async function payOrzeszekAmount(input: {
+  profileId: string;
+  month: string;
+  amount: number;
+  paidOn: string;
+  note: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc('orzeszek_pay_amount', {
+    p_profile: input.profileId,
+    p_month: input.month,
+    p_amount: input.amount,
+    p_paid_on: input.paidOn,
+    p_note: input.note,
+  });
+  if (error) throw orzError(error);
+}
+
 export async function deleteOrzeszekPayment(id: string): Promise<void> {
   const { error } = await supabase.from('orzeszki_payments').delete().eq('id', id);
   if (error) throw error;

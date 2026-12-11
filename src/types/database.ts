@@ -649,6 +649,16 @@ export type Database = {
         };
         Returns: string;
       };
+      orzeszek_pay_amount: {
+        Args: {
+          p_profile: string;
+          p_month: string;
+          p_amount: number;
+          p_paid_on?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
       admin_orzeszek_on: {
         Args: { p_profile: string; p_rate: number; p_since: string };
         Returns: undefined;

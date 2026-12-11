@@ -112,3 +112,65 @@ export function paymentRanges(
 export function draftDates(days: OrzeszekDay[]): string[] {
   return [...new Set(days.filter((d) => d.status === 'draft').map((d) => d.date))];
 }
+
+export interface AmountMatch {
+  /** Godziny, które będą zapłacone (pełne; ostatnia może być resztą miesiąca) */
+  hours: number;
+  /** Ile te godziny są warte według stawek */
+  value: number;
+  /** Sąsiednia możliwość po drugiej stronie kwoty (do zdania „bliżej niż…”) */
+  alt: { hours: number; value: number } | null;
+}
+
+/**
+ * Płatność kwotą: najbliższa liczba pełnych godzin (wartość godzin najbliżej kwoty,
+ * przy remisie mniej godzin). Ta sama reguła co w orzeszek_pay_amount (migracja 0087).
+ * 'small' = mniej niż pół godziny pracy, 'large' = więcej niż wszystkie zatwierdzone godziny.
+ */
+export function matchAmount(segs: Segment[], amount: number): AmountMatch | 'small' | 'large' | null {
+  const total = segs.reduce((a, s) => a + s.hours, 0);
+  const last = segs.at(-1);
+  if (!(amount > 0) || total <= EPS || !last) return null;
+  if (amount > amountFor(segs, total) + last.wage / 2 + EPS) return 'large';
+  const cands: Array<{ hours: number; value: number }> = [];
+  for (let g = 0; g <= Math.ceil(total - EPS); g++) {
+    const h = Math.min(g, total);
+    cands.push({ hours: h, value: amountFor(segs, h) });
+  }
+  let best = 0;
+  let bestDist = Infinity;
+  cands.forEach((c, i) => {
+    const dist = Math.abs(c.value - amount);
+    if (dist < bestDist - EPS) {
+      best = i;
+      bestDist = dist;
+    }
+  });
+  const pick = cands[best];
+  if (best === 0 || !pick) return 'small';
+  const altIdx = pick.value < amount - EPS ? best + 1 : pick.value > amount + EPS ? best - 1 : -1;
+  const alt = altIdx > 0 ? (cands[altIdx] ?? null) : null;
+  return { hours: pick.hours, value: pick.value, alt };
+}
+
+/** Dzień, w którym kończy się płatność w połowie: ile z jego godzin będzie zapłacone. */
+export function partialDay(
+  days: OrzeszekDay[],
+  endHours: number,
+): { date: string; paid: number; total: number } | null {
+  // suma zatwierdzonych godzin w każdym dniu, po kolei
+  const perDay: Array<{ date: string; total: number }> = [];
+  for (const d of days.filter(isApproved)) {
+    const last = perDay.at(-1);
+    if (last && last.date === d.date) last.total += d.hours;
+    else perDay.push({ date: d.date, total: d.hours });
+  }
+  let cum = 0;
+  for (const { date, total } of perDay) {
+    if (endHours > cum + EPS && endHours < cum + total - EPS) {
+      return { date, paid: Math.round((endHours - cum) * 100) / 100, total };
+    }
+    cum += total;
+  }
+  return null;
+}

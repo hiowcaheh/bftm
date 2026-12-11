@@ -12,6 +12,7 @@ import {
   fetchOrzeszkiOutstanding,
   fetchPaidEntryIds,
   payOrzeszek,
+  payOrzeszekAmount,
   setOrzeszekOff,
   setOrzeszekOn,
   type OrzeszekPeriod,
@@ -23,6 +24,10 @@ const ERR_KEYS: Record<string, string> = {
   orz_overlap: 'orz.errOverlap',
   orz_not_employee: 'orz.errNotEmployee',
   orz_invalid: 'orz.errInvalid',
+  orz_amount_invalid: 'orz.errAmount',
+  orz_amount_too_small: 'orz.errAmountSmall',
+  orz_amount_too_large: 'orz.errAmountLarge',
+  orz_nothing_to_pay: 'orz.nothingToPay',
 };
 
 function errorText(err: unknown, fallback: string): string {
@@ -103,7 +108,10 @@ function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
 export function usePayOrzeszek() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: payOrzeszek,
+    // Godziny albo kwota (wtedy godziny dobiera serwer)
+    mutationFn: (
+      input: Parameters<typeof payOrzeszek>[0] | Parameters<typeof payOrzeszekAmount>[0],
+    ) => ('amount' in input ? payOrzeszekAmount(input) : payOrzeszek(input)),
     onSuccess: () => {
       invalidateAll(queryClient);
       toast.success(translate('orz.paySaved'));
