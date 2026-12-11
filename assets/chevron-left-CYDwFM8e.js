@@ -1,0 +1,1 @@
+import{p as e}from"./queryKeys-w8j0-fEp.js";var t=e(`chevron-left`,[[`path`,{d:`m15 18-6-6 6-6`,key:`1wnfg3`}]]);export{t};
