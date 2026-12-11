@@ -66,7 +66,7 @@ function Orzeszki() {
         <EmptyState icon={Nut} message={t('orz.empty')} />
       ) : (
         <Card className="flex flex-col gap-3.5 p-4">
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
+          <div className="grid grid-cols-2 items-end gap-x-3 gap-y-3.5">
             <Stat big label={t('orz.hours')} value={fmtHours(totals.hours)} />
             <Stat big label={t('orz.cost')} value={moneyWhole(totals.cost)} />
             <Stat big label={t('orz.paid')} value={moneyWhole(totals.paid)} tone="info" />

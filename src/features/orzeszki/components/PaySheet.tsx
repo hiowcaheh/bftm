@@ -69,7 +69,7 @@ export function PaySheet({
   return (
     <Sheet open={open} onClose={onClose} title={t('orz.pay')} height="tall">
       <div className="flex flex-col gap-3.5 pb-2">
-        <p className="-mt-2 text-[13px] text-text-secondary">
+        <p className="text-[13px] text-text-secondary">
           {t('orz.paySub', { name: person.name, month: monthLabel, rate: person.rate })}
         </p>
 
@@ -144,8 +144,10 @@ export function PaySheet({
                       aria-pressed={on}
                       onClick={() => setChosen(b.hours)}
                       className={cn(
-                        'press flex w-full items-center gap-3 rounded-xl bg-white text-left',
-                        on ? 'border-2 border-accent bg-accent-soft p-[11px]' : 'border border-line p-3',
+                        'press flex w-full items-center gap-3 rounded-xl text-left',
+                        on
+                          ? 'border-2 border-accent bg-accent-soft p-[11px]'
+                          : 'border border-line bg-white p-3',
                       )}
                     >
                       <span
@@ -159,7 +161,7 @@ export function PaySheet({
                           {t('orz.optionTitle', { h: fmtHours(b.hours), date: dayLabel(b.to) })}
                         </span>
                         <span className="text-xs text-text-secondary">
-                          {rangeLabel(b)} • {tp('orz.daysCount', b.dayCount)}
+                          {rangeLabel(b)} • {tp('orz.daysCount', b.dayCount).replace('{n}', String(b.dayCount))}
                         </span>
                       </span>
                       <span className="text-[15px] font-semibold tabular-nums">{moneyWhole(b.amount)}</span>
