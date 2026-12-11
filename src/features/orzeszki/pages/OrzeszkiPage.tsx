@@ -163,8 +163,11 @@ function PersonCard({
             </>
           ) : p.hours === 0 ? (
             t('orz.noHours')
-          ) : (
+          ) : leftHours > 0 ? (
             t('orz.leftHours', { h: fmtHours(leftHours) })
+          ) : (
+            // płatność kwotą mogła pokryć wszystkie godziny, a zostało parę koron
+            t('orz.leftHours', { h: moneyWhole(left) })
           )}
         </StatusPill>
       </div>
