@@ -8,6 +8,7 @@ import {
   ClockAlert,
   ChevronRight,
   FileWarning,
+  Plus,
   Repeat,
   ReceiptText,
   Scale,
@@ -463,6 +464,29 @@ export default function DashboardPage() {
             ))}
           </Card>
         )}
+        {/* Pracownik ma już coś na dziś: kolejny wpis (inna aktywność / projekt) stąd */}
+        {!success &&
+          !seesAll &&
+          today.data &&
+          (today.data.entries.length > 0 || today.data.absences.length > 0) && (
+            <Card
+              interactive
+              className="flex items-center gap-3 p-4"
+              onClick={() => {
+                setRepeatMode(false);
+                setHoursFormOpen(true);
+              }}
+            >
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft">
+                <Plus className="size-6 text-accent" strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{t('dash.addAnother')}</p>
+                <p className="text-xs text-text-secondary">{t('dash.addAnotherSub')}</p>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-text-secondary" />
+            </Card>
+          )}
       </section>
 
       {thisWeek.data && (
