@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.68.1 — kilka wpisów godzin w ciągu dnia (2026-12-11)
+
+- Pulpit pracownika: w karcie „Dzisiaj” przy każdym wpisie widać aktywność,
+  np. „Brahegatan 54 · Łazienki 5 h” — przy dwóch wpisach na jednym projekcie
+  widać, co już jest wpisane.
+- Pod nią, gdy na dziś jest już wpis, karta „Dodaj kolejny wpis — inna
+  aktywność albo inny projekt” otwiera formularz godzin od razu na Pulpicie
+  (wcześniej po pierwszym wpisie na Pulpicie nie było żadnego przycisku;
+  dalej działa też czerwony „+” w zakładce Godziny).
+- Formularz godzin: po „Zapisz i dodaj kolejny” projekt i dzień zostają,
+  a aktywność trzeba wybrać od nowa (ta sama dawała błąd duplikatu).
+- Jaśniejszy komunikat duplikatu (4 języki): „Na ten dzień jest już wpis
+  w tym projekcie z tą samą aktywnością. Wybierz inną aktywność albo popraw
+  tamten wpis.” Zasada bez zmian: różne projekty i różne aktywności w jeden
+  dzień — tak; ten sam projekt + ta sama aktywność dwa razy — nie.
+- Powiadomienia (dzwonek i push) bez długiego myślnika „—”: „20 h zatwierdzone
+  do wypłaty”, „• Serhii Dmytruk: 40 h”, „Lidingö: 38 400 kr, 1 dzień po
+  terminie.”, „OF-2026-007 • tytuł • klient”, przypomnienie o godzinach jako
+  dwa zdania. Dotyczy nowych powiadomień; migracja 0085.
+
 ## 0.68.0 — numer projektu (2026-11-27)
 
 - Projekt może mieć numer, np. **P2612** (od 2027: P2701…). Wpisujesz go
