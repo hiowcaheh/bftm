@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.69.0 — Orzeszki (2026-12-11)
+
+- Nowa zakładka **Orzeszki** w „Więcej”, zaraz pod „Zespołem” (ikona orzecha).
+  Widzą ją tylko admini (flaga `orzeszki_view`, tylko dla adminów).
+- Miesiąc po miesiącu: suma godzin, koszt, zapłacone i zostało, pasek
+  (zapłacone / zatwierdzone / niezatwierdzone), karta każdej osoby z projektami
+  i kosztem. Karta „Do zapłaty łącznie” zbiera zaległości ze wszystkich miesięcy.
+- Koszt orzeszka = stała stawka netto × godziny, bez dodatków. Liczy się tak
+  samo wszędzie: Finanse, saldo na Pulpicie, Rezultat, Raporty, podsumowanie
+  projektu. Godziny sprzed daty „od kiedy” liczą się jak u zwykłego pracownika.
+- Płatności w godzinach: „Zapłać” proponuje pełne dni, płaci się tylko
+  zatwierdzone godziny, po kolei od początku miesiąca. Płatność można usunąć
+  (z potwierdzeniem). Szczegóły osoby: płatności, projekty, dni ze statusem.
+- Godziny (tylko admin): zapłacone dni orzeszka na niebiesko, w liście i oknie
+  dnia znaczek „Zapłacone” z monetą; orzech przy imieniu w dzienniku.
+- Profil pracownika: na samej górze karta „Orzeszek” (przełącznik, stawka,
+  od kiedy; stawka trafia do historii stawek). Na liście Zespołu znaczek.
+- Orzeszki znikają dla pozostałych pracowników (lista osób, godziny,
+  nieobecności, raporty, statystyki projektu, powiadomienia). Sam orzeszek
+  widzi aplikację jak dotąd. Link do raportu dla klienta: bez ich nazwisk,
+  ale ich godziny są w sumach projektów.
+- Przypomnienie o odcinkach wypłat nie liczy osoby, która była orzeszkiem
+  przez cały miesiąc. Migracja 0086.
+
 ## 0.68.1 — kilka wpisów godzin w ciągu dnia (2026-12-11)
 
 - Pulpit pracownika: w karcie „Dzisiaj” przy każdym wpisie widać aktywność,
