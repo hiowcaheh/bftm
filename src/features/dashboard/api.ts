@@ -1,6 +1,7 @@
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { supabase } from '@/lib/supabaseClient';
 import { activeDateLocale } from '@/lib/i18n/context';
+import { fetchOrzeszki } from '@/features/orzeszki/api';
 
 export interface DashboardKpi {
   activeProjects: number;
@@ -242,17 +243,25 @@ export async function fetchPayslipReminder(): Promise<PayslipReminder> {
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const pY = prev.getFullYear();
   const pM = prev.getMonth() + 1;
-  const [empRes, payRes] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .eq('active', true)
-      .eq('role', 'employee'),
+  const [empRes, payRes, orzeszki] = await Promise.all([
+    supabase.from('profiles').select('id').eq('active', true).eq('role', 'employee'),
     supabase.from('payslips').select('employee_id').eq('year', pY).eq('month', pM),
+    // RLS: wiersze widzi tylko admin; błąd nie może zepsuć Pulpitu
+    fetchOrzeszki().catch(() => []),
   ]);
-  const employees = empRes.count ?? 0;
-  const covered = new Set((payRes.data ?? []).map((r) => r.employee_id)).size;
-  const missing = Math.max(employees - covered, 0);
+  // Orzeszek przez cały miesiąc nie dostaje odcinka, więc go nie liczymy.
+  // Część miesiąca jako zwykły pracownik = odcinek nadal potrzebny.
+  const first = format(prev, 'yyyy-MM-dd');
+  const last = format(endOfMonth(prev), 'yyyy-MM-dd');
+  const skip = new Set(
+    orzeszki
+      .filter((o) => o.since <= first && (o.until === null || o.until >= last))
+      .map((o) => o.profile_id),
+  );
+  const ids = (empRes.data ?? []).map((r) => r.id).filter((id) => !skip.has(id));
+  const paid = new Set((payRes.data ?? []).map((r) => r.employee_id));
+  const employees = ids.length;
+  const missing = ids.filter((id) => !paid.has(id)).length;
   return {
     show: now.getDate() >= 20 && employees > 0 && missing > 0,
     monthLabel: format(prev, 'LLLL yyyy', { locale: activeDateLocale() }),
