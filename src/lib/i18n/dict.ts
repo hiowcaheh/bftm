@@ -232,9 +232,9 @@ const pl: Dict = {
     updated: 'Wpis zaktualizowany',
     errUpdate: 'Nie udało się zapisać — rozliczone wpisy zmienia tylko administrator',
     errDuplicate:
-      'Na ten dzień istnieje już wpis dla tego pracownika w tym projekcie — edytuj go zamiast dodawać nowy',
+      'Na ten dzień jest już wpis w tym projekcie z tą samą aktywnością — wybierz inną aktywność albo popraw tamten wpis',
     errDuplicateBulk: 'Któraś z osób ma już wpis na ten dzień w tym projekcie — odznacz ją albo edytuj jej wpis',
-    errDuplicateOther: 'Na ten dzień istnieje już inny wpis dla tego pracownika w tym projekcie',
+    errDuplicateOther: 'Na ten dzień jest już inny wpis w tym projekcie z tą samą aktywnością',
     deleted: 'Wpis usunięty',
     errDelete: 'Nie udało się usunąć wpisu',
     approvedN: 'Zatwierdzono wpisy: {n}',
@@ -1549,10 +1549,10 @@ const sv: Dict = {
     updated: 'Posten uppdaterad',
     errUpdate: 'Det gick inte att spara — fakturerade poster ändras endast av administratören',
     errDuplicate:
-      'Det finns redan en post för den här personen i det här projektet denna dag — redigera den i stället för att lägga till en ny',
+      'Det finns redan en post i det här projektet med samma aktivitet denna dag — välj en annan aktivitet eller ändra den posten',
     errDuplicateBulk:
       'Någon av personerna har redan en post i det här projektet denna dag — avmarkera personen eller redigera posten',
-    errDuplicateOther: 'Det finns redan en annan post för den här personen i det här projektet denna dag',
+    errDuplicateOther: 'Det finns redan en annan post i det här projektet med samma aktivitet denna dag',
     deleted: 'Posten borttagen',
     errDelete: 'Det gick inte att ta bort posten',
     approvedN: 'Godkända poster: {n}',
@@ -2856,10 +2856,10 @@ const en: Dict = {
     updated: 'Entry updated',
     errUpdate: 'Could not save — invoiced entries can only be changed by an administrator',
     errDuplicate:
-      'There is already an entry for this person on this project for that day — edit it instead of adding a new one',
+      'There is already an entry on this project with the same activity for that day — pick another activity or edit that entry',
     errDuplicateBulk:
       'One of the people already has an entry on this project for that day — deselect them or edit their entry',
-    errDuplicateOther: 'Another entry already exists for this person on this project for that day',
+    errDuplicateOther: 'Another entry on this project with the same activity already exists for that day',
     deleted: 'Entry deleted',
     errDelete: 'Could not delete the entry',
     approvedN: 'Approved entries: {n}',
@@ -4169,10 +4169,10 @@ const uk: Dict = {
     updated: 'Запис оновлено',
     errUpdate: 'Не вдалося зберегти — розраховані записи змінює лише адміністратор',
     errDuplicate:
-      'На цей день уже є запис для цього працівника в цьому проєкті — відредагуйте його замість додавання нового',
+      'На цей день уже є запис у цьому проєкті з тією ж активністю — виберіть іншу активність або виправте той запис',
     errDuplicateBulk:
       'Хтось із працівників уже має запис у цьому проєкті на цей день — зніміть позначку або відредагуйте його запис',
-    errDuplicateOther: 'На цей день уже є інший запис для цього працівника в цьому проєкті',
+    errDuplicateOther: 'На цей день уже є інший запис у цьому проєкті з тією ж активністю',
     deleted: 'Запис видалено',
     errDelete: 'Не вдалося видалити запис',
     approvedN: 'Затверджено записів: {n}',
