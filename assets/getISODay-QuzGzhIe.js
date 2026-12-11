@@ -1,0 +1,1 @@
+import{_ as e}from"./context-D1g1LCy3.js";function t(t,n){let r=e(t,n?.in).getDay();return r===0?7:r}export{t};
