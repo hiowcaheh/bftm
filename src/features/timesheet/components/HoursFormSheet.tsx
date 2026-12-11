@@ -132,6 +132,8 @@ export function HoursFormSheet({
       create.mutate(payload, {
         onSuccess: () => {
           if (addNext) {
+            // projekt i dzień zostają; aktywność od nowa — ta sama dałaby duplikat
+            setActivityId('');
             setDescription('');
             setHoursValue(8);
           } else {
