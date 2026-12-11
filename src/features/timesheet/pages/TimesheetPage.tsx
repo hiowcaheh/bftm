@@ -44,6 +44,7 @@ import {
   type AbsenceWithEmployee,
 } from '@/features/absences/types';
 import { AbsenceFormSheet } from '@/features/absences/components/AbsenceFormSheet';
+import { currentOrzeszekIds, useOrzeszki, usePaidEntryIds } from '@/features/orzeszki/hooks';
 import { useApproveEntries, useEntries } from '../hooks';
 import type { WorkHoursEntry } from '../types';
 import { EntryList } from '../components/EntryList';
@@ -100,6 +101,14 @@ export default function TimesheetPage() {
   const projects = useProjects();
   const approve = useApproveEntries();
   const deleteAbsence = useDeleteAbsence();
+  // Orzeszki: zapłacone godziny na niebiesko — tylko dla adminów
+  const seesOrzeszki = can('orzeszki_view');
+  const paid = usePaidEntryIds(iso(from), iso(to), seesOrzeszki);
+  const orzeszki = useOrzeszki(seesOrzeszki);
+  const orzeszekIds = useMemo(
+    () => (seesOrzeszki ? currentOrzeszekIds(orzeszki.data) : []),
+    [seesOrzeszki, orzeszki.data],
+  );
 
   const shift = (dir: 1 | -1) => {
     setAnchor((a) =>
@@ -253,6 +262,8 @@ export default function TimesheetPage() {
             entries={entries.data ?? []}
             absences={absences.data ?? []}
             employees={activeEmployees}
+            paidIds={seesOrzeszki ? paid.data : undefined}
+            orzeszekIds={orzeszekIds}
             onEditEntry={requestEdit}
             onAddForCell={
               canEditAll
@@ -281,6 +292,7 @@ export default function TimesheetPage() {
         <EntryList
           entries={entries.data ?? []}
           showEmployee={seesAll}
+          paidIds={seesOrzeszki ? paid.data : undefined}
           onEdit={requestEdit}
           onDuplicate={requestDuplicate}
         />
