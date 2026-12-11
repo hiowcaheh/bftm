@@ -1304,7 +1304,7 @@ const pl: Dict = {
     flagOff: 'Wyłącz',
     flagRateHint: 'Stawkę zmienisz w karcie „Stawka godzinowa” niżej.',
     historyMark: 'orzeszek',
-    legendPaid: 'Zapłacone (orzeszki)',
+    legendPaid: 'zapłacone (orzeszki)',
     daysCount: { one: '{n} dzień', few: '{n} dni', many: '{n} dni', other: '{n} dni' },
   },
   off: {
@@ -2693,7 +2693,7 @@ const sv: Dict = {
     flagOff: 'Stäng av',
     flagRateHint: 'Lönen ändrar du i kortet ”Timlön” nedan.',
     historyMark: 'orzeszek',
-    legendPaid: 'Betalt (orzeszki)',
+    legendPaid: 'betalt (orzeszki)',
     daysCount: { one: '{n} dag', other: '{n} dagar' },
   },
   off: {
@@ -4076,7 +4076,7 @@ const en: Dict = {
     flagOff: 'Turn off',
     flagRateHint: 'Change the rate in the “Hourly wage” card below.',
     historyMark: 'orzeszek',
-    legendPaid: 'Paid (orzeszki)',
+    legendPaid: 'paid (orzeszki)',
     daysCount: { one: '{n} day', other: '{n} days' },
   },
   off: {
@@ -5465,7 +5465,7 @@ const uk: Dict = {
     flagOff: 'Вимкнути',
     flagRateHint: 'Ставку зміниш у картці «Погодинна ставка» нижче.',
     historyMark: 'orzeszek',
-    legendPaid: 'Оплачено (orzeszki)',
+    legendPaid: 'оплачено (orzeszki)',
     daysCount: { one: '{n} день', few: '{n} дні', many: '{n} днів', other: '{n} дня' },
   },
   off: {

@@ -101,7 +101,8 @@ export function Stat({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="truncate text-xs text-text-secondary">{label}</span>
+      {/* bez obcinania: „Koszt (netto, bez dodatków)” ma być widoczny cały (jak w podglądzie) */}
+      <span className="text-[12px] leading-tight text-text-secondary">{label}</span>
       <span
         className={cn(
           'font-bold tabular-nums',
