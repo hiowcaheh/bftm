@@ -154,6 +154,9 @@ npx tsc --noEmit   # szybki typecheck
 - Oferta publiczna (0078): otwarcie liczone raz na 30 min (`offers.last_viewed_at`),
   bez odświeżania przy powrocie do karty — inaczej push „Klient otworzył ofertę” spamuje.
 - Publiczny raport (0079): nieobecności bez notatek (mogą dotyczyć zdrowia — RODO).
+- Teksty powiadomień (dzwonek/push, funkcje SQL i `notif.*`) i nowe komunikaty:
+  BEZ długiego myślnika „—” (Mateusz: „wygląda jak typowe AI”, 0.68.1 / 0085) —
+  zamiast niego dwukropek, kropka albo „•”.
 - Komunikaty błędów pokazywane użytkownikowi też przez słownik (np. `DuplicateEntryError`
   w godzinach) — 2 z 3 pracowników ma ukraiński.
 
