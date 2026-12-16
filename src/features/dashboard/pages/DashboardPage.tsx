@@ -4,14 +4,12 @@ import {
   House,
   Clock,
   Receipt,
-  Banknote,
   ClockAlert,
   ChevronRight,
   FileWarning,
   Plus,
   Repeat,
   ReceiptText,
-  Scale,
 } from 'lucide-react';
 import { differenceInCalendarDays, format, getISODay, getISOWeek, parseISO } from 'date-fns';
 import { Badge } from '@/components/ui/Badge';
@@ -27,9 +25,11 @@ import {
 import { useLastOwnEntry } from '@/features/timesheet/hooks';
 import { ChecklistSection } from '@/features/checklist/components/ChecklistSection';
 import { WavyDivider } from '@/components/ui/WavyDivider';
-import { useAllInvoices } from '@/features/finance/hooks';
+import { useAllInvoices, useInvoiceSuggestions } from '@/features/finance/hooks';
 import { CountUp } from '../components/CountUp';
 import { PushCard } from '../components/PushCard';
+import { ProfitCard } from '../components/ProfitCard';
+import { InflowCard } from '../components/InflowCard';
 import { FEATURES } from '@/lib/featureFlags';
 import { ABSENCE_TYPE_TONES } from '@/features/absences/types';
 import type { AbsenceType } from '@/types/database';
@@ -94,6 +94,8 @@ export default function DashboardPage() {
   }, [success]);
   // Faktury po terminie (tylko finance_view — hook sam się wyłącza bez flagi)
   const invoices = useAllInvoices();
+  // „Do zafakturowania" w karcie wpływów — ten sam cache co w Finansach
+  const suggestions = useInvoiceSuggestions();
   const todayIso = format(new Date(), 'yyyy-MM-dd');
   const overdue = (invoices.data ?? [])
     .filter((i) => !i.paid_at && i.due_at && i.due_at < todayIso)
@@ -136,42 +138,10 @@ export default function DashboardPage() {
       demo: false,
       onClick: () => navigate('/godziny'),
     },
-    // finance_view: zysk miesiąca (jak w Finansach) + „czeka na wpłatę";
+    // finance_view: zysk i wpływy jako karty na całą szerokość (pod kafelkami);
     // pozostali z flagą kosztów — paragony jak dotąd
     ...(can('finance_view')
-      ? [
-          // Number.isFinite — stary cache (persist) może nie mieć tych pól
-          {
-            label: t('dash.profitMonth'),
-            value: Number.isFinite(kpi.data?.monthProfit) ? (
-              <CountUp
-                value={kpi.data!.monthProfit!}
-                format={(n) => `${n > 0 ? '+' : ''}${moneyWhole(n)}`}
-              />
-            ) : (
-              '—'
-            ),
-            valueClass: Number.isFinite(kpi.data?.monthProfit)
-              ? kpi.data!.monthProfit! >= 0
-                ? 'text-success'
-                : 'text-accent'
-              : undefined,
-            icon: Scale,
-            demo: false,
-            onClick: () => navigate('/finanse'),
-          },
-          {
-            label: t('dash.awaiting'),
-            value: Number.isFinite(kpi.data?.awaitingTotal) ? (
-              <CountUp value={kpi.data!.awaitingTotal!} format={moneyWhole} />
-            ) : (
-              '—'
-            ),
-            icon: Banknote,
-            demo: false,
-            onClick: () => navigate('/finanse'),
-          },
-        ]
+      ? []
       : FEATURES.receipts && (can('expenses_add') || can('expenses_view_all'))
         ? [
             {
@@ -191,34 +161,42 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="grid grid-cols-2 gap-3" aria-label={t('dash.indicators')}>
-        {tiles.map((tile) => (
-          <Card
-            key={tile.label}
-            interactive
-            className="relative min-h-[92px] overflow-hidden p-4"
-            onClick={tile.onClick}
-          >
-            <tile.icon
-              aria-hidden
-              className="pointer-events-none absolute -right-3 top-1/2 size-24 -translate-y-1/2 text-accent/10"
-              strokeWidth={1.5}
+      {/* Kafelki + (finance_view) zysk i wpływy na całą szerokość — jeden blok, gęściej */}
+      <div className="flex flex-col gap-3">
+        <section className="grid grid-cols-2 gap-3" aria-label={t('dash.indicators')}>
+          {tiles.map((tile) => (
+            <Card
+              key={tile.label}
+              interactive
+              className="relative min-h-[92px] overflow-hidden p-4"
+              onClick={tile.onClick}
+            >
+              <tile.icon
+                aria-hidden
+                className="pointer-events-none absolute -right-3 top-1/2 size-24 -translate-y-1/2 text-accent/10"
+                strokeWidth={1.5}
+              />
+              <div className="relative flex flex-col gap-1">
+                <span className="tabular-nums text-2xl font-semibold leading-tight">
+                  {tile.value}
+                </span>
+                <span className="text-xs text-text-secondary">{tile.label}</span>
+              </div>
+              {tile.demo && <Badge className="absolute right-2 top-2">{t('dash.soon')}</Badge>}
+            </Card>
+          ))}
+        </section>
+        {can('finance_view') && (
+          <>
+            <ProfitCard kpi={kpi.data} />
+            <InflowCard
+              invoices={invoices.data}
+              suggestions={suggestions.data}
+              todayIso={todayIso}
             />
-            <div className="relative flex flex-col gap-1">
-              <span
-                className={cn(
-                  'tabular-nums text-2xl font-semibold leading-tight',
-                  'valueClass' in tile ? tile.valueClass : undefined,
-                )}
-              >
-                {tile.value}
-              </span>
-              <span className="text-xs text-text-secondary">{tile.label}</span>
-            </div>
-            {tile.demo && <Badge className="absolute right-2 top-2">{t('dash.soon')}</Badge>}
-          </Card>
-        ))}
-      </section>
+          </>
+        )}
+      </div>
 
       {/* Pracownik: skrót do własnych specyfikacji */}
       {!canManagePayslips && (
