@@ -9,8 +9,10 @@ export interface DashboardKpi {
   expensesThisMonth: number;
   /** Zysk miesiąca jak w Finansach i Rezultacie (przychód z godzin i ryczałtów − koszty pracy − paragony; 0083). */
   monthProfit: number | null;
-  /** „Wisi": nieopłacone faktury + niezafakturowane fastpris aktywnych projektów. */
-  awaitingTotal: number | null;
+  /** Składniki zysku — podpis pod kartą zysku na Pulpicie. */
+  monthRevenue: number | null;
+  monthLabor: number | null;
+  monthExpenses: number | null;
 }
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -53,16 +55,18 @@ export async function fetchKpi(
   const balanceRow = Array.isArray(balanceRes.data) ? balanceRes.data[0] : null;
   // NaN nie może wyciec do UI (np. niepełny wiersz) — wtedy 0
   const safe = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const revenue = balanceRow ? safe(balanceRow.revenue_hours) : null;
+  const labor = balanceRow ? safe(balanceRow.labor_cost) : null;
+  const expenses = balanceRow ? safe(balanceRow.expenses) : null;
   return {
     activeProjects: projectsRes.count ?? 0,
     hoursThisMonth: (hoursRes.data ?? []).reduce((s, r) => s + r.hours, 0),
     expensesThisMonth: (expensesRes.data ?? []).reduce((s, r) => s + r.amount_gross, 0),
-    monthProfit: balanceRow
-      ? safe(balanceRow.revenue_hours) - safe(balanceRow.labor_cost) - safe(balanceRow.expenses)
-      : null,
-    awaitingTotal: balanceRow
-      ? safe(balanceRow.awaiting_invoiced) + safe(balanceRow.awaiting_fixed)
-      : null,
+    monthProfit:
+      revenue !== null && labor !== null && expenses !== null ? revenue - labor - expenses : null,
+    monthRevenue: revenue,
+    monthLabor: labor,
+    monthExpenses: expenses,
   };
 }
 
