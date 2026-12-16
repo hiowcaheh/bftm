@@ -10,8 +10,11 @@
   z kwotą, liczbą faktur i za ile dni. Faktura trafia pod najbliższy 12. albo
   24. w dniu terminu lub po nim; termin 25.–31. liczy się do 12. kolejnego
   miesiąca. Faktury po terminie nie są wliczane w terminy.
-- Na dole **Do zafakturowania**: ta sama kwota co w Finansach (liczba
-  projektów i ile czeka na zatwierdzenie godzin).
+- Rozpisanie na terminy jest **zwinięte**: strzałka (albo tapnięcie w górę
+  karty) rozwija je i zwija. Telefon pamięta, jak je zostawiłeś.
+- Na dole **Do zafakturowania** (zawsze widoczne): ta sama kwota co
+  w Finansach (liczba projektów i ile czeka na zatwierdzenie godzin).
+  Tapnięcie otwiera Finanse.
 - Kafelek „Nadchodzące wpłaty” zniknął (zastąpiony kartą wpływów). Pracownicy
   bez dostępu do Finansów widzą Pulpit bez zmian.
 
