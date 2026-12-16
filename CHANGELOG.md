@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.71.0 — Pulpit: zysk i wpływy (2026-12-16)
+
+- Pulpit admina (Finanse): **Zysk miesiąca** na całą szerokość, z podpisem
+  „przychód X • koszty pracy Y” (wydatki dopisują się tylko, gdy są).
+- Pod nim karta **wpływów**: ile jest zafakturowane i czeka na płatność, ile
+  faktur i czy coś jest po terminie (na czerwono z kwotą).
+- Rozpisanie na terminy: **do 12.** (na podatek) i **do 24.** (na wypłaty),
+  z kwotą, liczbą faktur i za ile dni. Faktura trafia pod najbliższy 12. albo
+  24. w dniu terminu lub po nim; termin 25.–31. liczy się do 12. kolejnego
+  miesiąca. Faktury po terminie nie są wliczane w terminy.
+- Na dole **Do zafakturowania**: ta sama kwota co w Finansach (liczba
+  projektów i ile czeka na zatwierdzenie godzin).
+- Kafelek „Nadchodzące wpłaty” zniknął (zastąpiony kartą wpływów). Pracownicy
+  bez dostępu do Finansów widzą Pulpit bez zmian.
+
 ## 0.70.0 — Orzeszki: zapłać kwotą (2026-12-11)
 
 - W oknie „Zapłać” przełącznik **Godziny | Kwota**. W „Kwocie” wpisujesz, ile
