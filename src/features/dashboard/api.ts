@@ -2,6 +2,7 @@ import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { supabase } from '@/lib/supabaseClient';
 import { activeDateLocale } from '@/lib/i18n/context';
 import { fetchOrzeszki } from '@/features/orzeszki/api';
+import { currentOrzeszekIds } from '@/features/orzeszki/hooks';
 
 export interface DashboardKpi {
   activeProjects: number;
@@ -254,15 +255,16 @@ export async function fetchPayslipReminder(): Promise<PayslipReminder> {
     // RLS: wiersze widzi tylko admin; błąd nie może zepsuć Pulpitu
     fetchOrzeszki().catch(() => []),
   ]);
-  // Orzeszek przez cały miesiąc nie dostaje odcinka, więc go nie liczymy.
-  // Część miesiąca jako zwykły pracownik = odcinek nadal potrzebny.
+  // Kto jest teraz orzeszkiem, nie dostaje specyfikacji, także za miesiąc, w którym
+  // dopiero nim został. Były orzeszek: pomijamy miesiące, w których był nim cały czas.
   const first = format(prev, 'yyyy-MM-dd');
   const last = format(endOfMonth(prev), 'yyyy-MM-dd');
-  const skip = new Set(
-    orzeszki
+  const skip = new Set([
+    ...currentOrzeszekIds(orzeszki),
+    ...orzeszki
       .filter((o) => o.since <= first && (o.until === null || o.until >= last))
       .map((o) => o.profile_id),
-  );
+  ]);
   const ids = (empRes.data ?? []).map((r) => r.id).filter((id) => !skip.has(id));
   const paid = new Set((payRes.data ?? []).map((r) => r.employee_id));
   const employees = ids.length;
