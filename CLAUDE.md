@@ -173,8 +173,13 @@ Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur�
 - Faktury papierowe (poczta): zdjęcie, plik z telefonu albo wpis ręczny.
 - W szczegółach projektu sekcja na dole o nazwie **„Koszty”**, nigdy „Faktury”
   (to słowo = faktury wysyłane klientom). Koszty wchodzą do zysku na Pulpicie.
-- Miejsce, propozycja: bez nowej zakładki; karta na Pulpicie tylko gdy coś czeka +
-  przełącznik Faktury / Koszty w Finansach. Wariant B: pozycja w „Więcej”.
+- Miejsce (decyzja Mateusza): osobna pozycja **„Koszty” w menu „Więcej”**, NIE w Finansach;
+  do tego karta na Pulpicie tylko gdy coś czeka. Wygląd z wizualizacji zaakceptowany.
+- Powiadomienie (dzwonek + push) dla adminów, gdy przyjdzie faktura: kwota, dostawca,
+  projekt; kliknięcie otwiera TEN koszt. Dziś `TYPE_ROUTES` (`sw.ts`, `NotificationBell`)
+  prowadzi tylko do zakładki → potrzebna kolumna z linkiem w `notifications` i w payloadzie push.
+- Skrzynka: przekazywanie kopii (cPanel → Forwarders) na adres odbiorczy Resend →
+  webhook → Edge Function. Bez hasła do skrzynki. Klucz AI tylko w sekretach Supabase.
 - Baza: tabela `expenses`, bucket `receipts` i `ProjectExpensesSection` już są (ukryte
   Paragony). UWAGA: funkcje SQL odejmują `amount_gross`, a koszt firmy to kwota bez
   moms → przy wdrożeniu przejść na `amount_net` we wszystkich pięciu:
