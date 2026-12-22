@@ -97,6 +97,16 @@ export const qk = {
     byProject: (projectId: string) =>
       ['expenses', 'project', projectId] as const,
   },
+  costs: {
+    all: ['costs'] as const,
+    pending: () => ['costs', 'pending'] as const,
+    range: (from: string, to: string) => ['costs', 'range', from, to] as const,
+    detail: (id: string) => ['costs', 'detail', id] as const,
+    byProject: (projectId: string) => ['costs', 'project', projectId] as const,
+    vat: () => ['costs', 'vat-months'] as const,
+    twin: (number: string, date: string, exceptId: string) =>
+      ['costs', 'twin', number, date, exceptId] as const,
+  },
   additionalWorks: {
     all: ['additionalWorks'] as const,
     byProject: (projectId: string) =>

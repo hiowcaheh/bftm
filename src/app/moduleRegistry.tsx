@@ -15,6 +15,7 @@ import {
   Settings,
   TrendingUp,
   Nut,
+  ShoppingCart,
 } from 'lucide-react';
 import type { LucideProps } from 'lucide-react';
 import type { Permission } from '@/lib/permissions';
@@ -135,6 +136,15 @@ export const modules: AppModule[] = [
       : 'finance_view',
     navPlacement: 'more',
     element: lazy(() => import('@/features/finance/pages/FinancePage')),
+  },
+  {
+    id: 'costs',
+    label: 'Koszty',
+    icon: ShoppingCart,
+    path: '/koszty',
+    requiredPermission: 'costs_manage',
+    navPlacement: 'more',
+    element: lazy(() => import('@/features/costs/pages/CostsPage')),
   },
   {
     id: 'results',

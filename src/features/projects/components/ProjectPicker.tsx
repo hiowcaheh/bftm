@@ -19,13 +19,25 @@ interface ProjectPickerProps {
   value: string;
   onChange: (id: string) => void;
   placeholder: string;
+  /** Kolorowa kropka przy projektach bez numeru (formularz kosztu) */
+  showDot?: boolean;
+  /** Pole do sprawdzenia: pomarańczowa ramka */
+  warn?: boolean;
 }
 
 /**
  * Wybór projektu z wyszukiwaniem po numerze, nazwie i kliencie — zamiast
  * natywnej listy, w której przy kilkudziesięciu projektach nie da się szukać.
  */
-export function ProjectPicker({ label, projects, value, onChange, placeholder }: ProjectPickerProps) {
+export function ProjectPicker({
+  label,
+  projects,
+  value,
+  onChange,
+  placeholder,
+  showDot = false,
+  warn = false,
+}: ProjectPickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -54,18 +66,27 @@ export function ProjectPicker({ label, projects, value, onChange, placeholder }:
 
   return (
     <div className="flex flex-col gap-1.5">
-      {label && <span className="text-xs font-medium text-text-secondary">{label}</span>}
+      {label && (
+        <span className={cn('text-xs font-medium', warn ? 'text-warning' : 'text-text-secondary')}>
+          {label}
+        </span>
+      )}
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn(inputClasses(false), 'flex items-center justify-between gap-2 text-left')}
+          className={cn(
+            inputClasses(false),
+            'flex items-center justify-between gap-2 text-left',
+            warn && 'border-warning bg-warning-soft/40',
+          )}
         >
           {selected ? (
             <span className="flex min-w-0 items-center gap-2">
               {selected.number && (
                 <NumberChip number={selected.number} color={selected.color ?? '#CC0000'} />
               )}
+              {showDot && !selected.number && selected.color && <Dot color={selected.color} />}
               <span className="truncate">{selected.name}</span>
             </span>
           ) : (
@@ -119,6 +140,7 @@ export function ProjectPicker({ label, projects, value, onChange, placeholder }:
                   )}
                 >
                   {p.number && <NumberChip number={p.number} color={p.color ?? '#CC0000'} />}
+                  {showDot && !p.number && p.color && <Dot color={p.color} />}
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-[15px] font-semibold">{p.name}</span>
                     {p.clientName && (
@@ -132,6 +154,12 @@ export function ProjectPicker({ label, projects, value, onChange, placeholder }:
         </div>
       )}
     </div>
+  );
+}
+
+function Dot({ color }: { color: string }) {
+  return (
+    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
   );
 }
 

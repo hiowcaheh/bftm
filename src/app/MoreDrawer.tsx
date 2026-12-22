@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n/context';
 import { canAccessModule, moreModules } from './moduleRegistry';
 import { useSignOut } from '@/features/auth/hooks';
 import { useSession } from '@/features/auth/SessionProvider';
+import { usePendingCosts } from '@/features/costs/hooks';
 
 interface MoreDrawerProps {
   open: boolean;
@@ -19,6 +20,7 @@ export function MoreDrawer({ open, onClose }: MoreDrawerProps) {
   const signOut = useSignOut();
   const { user, can } = useSession();
   const t = useT();
+  const waitingCosts = usePendingCosts().data?.length ?? 0;
   const visible = moreModules.filter((m) => canAccessModule(can, m));
 
   const go = (path: string) => {
@@ -50,6 +52,16 @@ export function MoreDrawer({ open, onClose }: MoreDrawerProps) {
                 </div>
               }
               title={t(`nav.${mod.id}`)}
+              trailing={
+                mod.id === 'costs' && waitingCosts > 0 ? (
+                  <span
+                    aria-label={t('cost.badge', { n: waitingCosts })}
+                    className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white"
+                  >
+                    {waitingCosts}
+                  </span>
+                ) : undefined
+              }
               chevron
               onClick={() => go(mod.path)}
             />
