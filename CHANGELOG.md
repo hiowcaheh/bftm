@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.2 — Ilości przy pozycjach faktury, orzeszki bez przypomnienia (2026-12-22)
+
+- **Koszty: ilość osobno.** Przy każdej pozycji z faktury ilość stoi po prawej,
+  pogrubiona („20 worków”), a pozycje oddziela cienka linia. Nazwę i ilość poprawia
+  się osobno.
+- **Pulpit:** kafelek o brakujących specyfikacjach wypłaty nie liczy osób, które są
+  orzeszkami. Wcześniej pomijał tylko tych, którzy byli nimi przez cały poprzedni
+  miesiąc.
+
 ## 0.72.1 — Pełny opis faktury w punktach, nowe rodzaje kosztów (2026-12-22)
 
 - **Koszty: opis w punktach.** Każda pozycja z faktury ma swoją linię, a okno

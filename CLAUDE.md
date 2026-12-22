@@ -180,7 +180,7 @@ Moduł `features/costs` (menu „Więcej”, flaga `costs_manage` = tylko admini
 - **Duplikat = ten sam dostawca + numer + DATA.** Sam numer nie wystarcza: ubezpieczyciel
   wysyła co miesiąc fakturę z tym samym numerem i kwotą.
 - Opis kosztu = pozycje z faktury, każda w osobnej linii (`\n`), pokazywane w punktach
-  (`ItemsField`); na listach w jednej linii przez `itemsLine`. Wszystkie pozycje, bez
+  (`ItemsField`), ilość z końcowego nawiasu osobno po prawej (`splitItem`); na listach w jednej linii przez `itemsLine`. Wszystkie pozycje, bez
   streszczania. Ponowny odczyt samych opisów: tryb `items` funkcji `invoice-mail`.
 - Trzy nieudane odczyty → koszt powstaje pusty (`unread`), żeby żadna faktura nie zginęła.
 - Zdjęcie/plik z aplikacji: bucket `receipts/faktury/RRRR/`, potem `invoice-mail`
