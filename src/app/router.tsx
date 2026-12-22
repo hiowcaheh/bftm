@@ -20,6 +20,7 @@ const EmployeesArchivePage = lazy(
 const ClientDetailPage = lazy(() => import('@/features/clients/pages/ClientDetailPage'));
 const ProjectDetailPage = lazy(() => import('@/features/projects/pages/ProjectDetailPage'));
 const MyProfilePage = lazy(() => import('@/features/profile/pages/MyProfilePage'));
+const MomsPage = lazy(() => import('@/features/costs/pages/MomsPage'));
 const ExpensesPage = lazy(() => import('@/features/expenses/pages/ExpensesPage'));
 const OfferEditorPage = lazy(() => import('@/features/offers/pages/OfferEditorPage'));
 const PublicOfferPage = lazy(() => import('@/features/offers/pages/PublicOfferPage'));
@@ -220,8 +221,14 @@ export function AppRouter() {
                   )
                 }
               />
-              {/* stara ścieżka Kosztów — zakładki przemianowane na Finanse */}
-              <Route path="/koszty" element={<Navigate to="/finanse" replace />} />
+              <Route
+                path="/koszty/moms"
+                element={
+                  <RequirePerm permission="costs_manage">
+                    <MomsPage />
+                  </RequirePerm>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

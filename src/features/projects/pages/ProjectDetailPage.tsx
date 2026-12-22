@@ -35,6 +35,7 @@ import { AdditionalWorksSection } from '../components/AdditionalWorksSection';
 import { FEATURES } from '@/lib/featureFlags';
 import { ProjectExpensesSection } from '../components/ProjectExpensesSection';
 import { ProjectPhotosSection } from '../components/ProjectPhotosSection';
+import { ProjectCostsSection } from '@/features/costs/components/ProjectCostsSection';
 
 const STATUS_ORDER: ProjectStatus[] = ['offer', 'active', 'paused', 'completed', 'cancelled'];
 
@@ -185,6 +186,7 @@ export default function ProjectDetailPage() {
         <AdditionalWorksSection projectId={p.id} />
       )}
       <ProjectPhotosSection projectId={p.id} />
+      {can('costs_manage') && <ProjectCostsSection projectId={p.id} />}
 
       {canEdit && (
         <div className="flex flex-col gap-3">

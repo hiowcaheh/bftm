@@ -21,6 +21,7 @@ function pageTitleKey(pathname: string): string {
   if (pathname === '/profil') return 'nav.profile';
   if (pathname === '/finanse/paragony') return 'nav.receipts';
   if (pathname === '/pracownicy/archiwum') return 'emp.archive';
+  if (pathname === '/koszty/moms') return 'cost.momsTitle';
   const module = modules.find((m) => m.path !== '/' && pathname.startsWith(m.path));
   return module ? `nav.${module.id}` : 'BFTM';
 }
