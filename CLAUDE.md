@@ -185,6 +185,10 @@ Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur�
   moms → przy wdrożeniu przejść na `amount_net` we wszystkich pięciu:
   `finance_month_balance`, `finance_daily`, `finance_project_summary`,
   `results_year`, `report_hours`.
+- Moms do odzyskania (życzenie Mateusza): z każdej faktury osobno netto i moms; suma na
+  Pulpicie i w Kosztach + ekran z podziałem kwartał → miesiąc → faktura. NIE wchodzi do zysku.
+  Rozliczenie kwartalne: Q1 do 12.05, Q2 do 17.08, Q3 do 12.11, Q4 do 12.02 (weekend → poniedziałek,
+  jak `taxDay`). Kwota momsu Z FAKTURY, nie liczona jako 25% (12%, 6%, odwrócony moms = 0).
 - Odrzucone przez Mateusza: akceptacja godzin i prac dodatkowych przez klienta.
 
 ## Skille projektu (`.claude/skills/`) — używaj zamiast zgadywać
