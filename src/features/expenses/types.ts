@@ -10,15 +10,19 @@ export interface ExpenseWithProject extends Expense {
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   materials: 'Materiały',
   equipment: 'Sprzęt',
+  waste: 'Wywóz śmieci',
   fuel: 'Paliwo',
   subcontractor: 'Podwykonawca',
+  administration: 'Administracja',
   other: 'Inne',
 };
 
 export const EXPENSE_CATEGORY_ORDER: ExpenseCategory[] = [
   'materials',
   'equipment',
+  'waste',
   'fuel',
   'subcontractor',
+  'administration',
   'other',
 ];
