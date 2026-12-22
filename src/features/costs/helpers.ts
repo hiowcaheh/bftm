@@ -42,6 +42,22 @@ export function costItems(description: string): string[] {
     .filter(Boolean);
 }
 
+export interface CostItem {
+  name: string;
+  qty: string;
+}
+
+/** „Tynk wapienny (32 worki)” → nazwa i ilość; nawias bez liczby albo za długi zostaje w nazwie. */
+export function splitItem(line: string): CostItem {
+  // twarda spacja: „20 kg” nie rozdziela się między linie
+  const text = line.replace(/(\d) (?=(?:kg|g|mm|cm|m|l|W)\b)/g, '$1\u00a0');
+  const m = /^(.*\S)\s*\((\d[^()]{0,13})\)$/.exec(text.trim());
+  return m ? { name: m[1]!, qty: m[2]!.trim() } : { name: text, qty: '' };
+}
+
+export const joinItem = ({ name, qty }: CostItem) =>
+  (name.trim() && qty.trim() ? `${name.trim()} (${qty.trim()})` : name).replace(/\u00a0/g, ' ');
+
 /** Pozycje w jednej linii, na listy. */
 export const itemsLine = (description: string) => costItems(description).join(', ');
 

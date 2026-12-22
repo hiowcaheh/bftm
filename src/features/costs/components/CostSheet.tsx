@@ -34,7 +34,7 @@ import { useCost, useCostTwin, useDeleteCost, useSaveCost, useSetCostStatus } fr
 import { quarterOf, vatDue } from '../moms';
 import type { CheckField, CostInsert, CostWithProject } from '../types';
 import { CostFile } from './CostFile';
-import { ItemsField } from './ItemsField';
+import { ItemsField, ItemsList } from './ItemsField';
 
 /** Pozycja „Firma ogólnie, bez projektu” na liście projektów. */
 const NO_PROJECT = 'none';
@@ -435,11 +435,7 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
             {[cost.invoice_number, fmtDate(cost.date)].filter(Boolean).join(' • ')}
           </p>
           {cost.supplier && cost.description && (
-            <ul className="list-disc py-1 pl-4.5 text-sm marker:text-accent">
-              {costItems(cost.description).map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
+            <ItemsList value={cost.description} />
           )}
           <p className="tabular-nums text-sm">{t('cost.totalOf', { sum: moneyAuto(cost.amount_gross) })}</p>
         </Card>
