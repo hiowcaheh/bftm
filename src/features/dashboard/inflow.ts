@@ -9,8 +9,9 @@ export interface InflowInvoice {
 }
 
 /**
- * Kamień milowy wpływów: do 12. płacimy podatek, do 24. wypłaty —
- * dlatego pieniądze grupujemy właśnie pod te dwa dni.
+ * Kamień milowy wpływów: do 12. płacimy podatek (w styczniu i sierpniu
+ * później, patrz `taxDay`), do 24. wypłaty — dlatego pieniądze grupujemy
+ * właśnie pod te dwa dni.
  */
 export interface InflowMilestone {
   /** yyyy-MM-dd */
@@ -38,20 +39,34 @@ export function effectiveDue(inv: Pick<InflowInvoice, 'sent_at' | 'due_at'>): st
   return inv.due_at ?? iso(addDays(parseISO(inv.sent_at), 30));
 }
 
-/** Najbliższy 12. albo 24. w dniu terminu lub po nim (25–31 → 12. kolejnego miesiąca). */
+/**
+ * Dzień płatności podatku w Szwecji (firma z obrotem do 40 mln kr): 12.,
+ * a w styczniu i sierpniu 17. W weekend termin przechodzi na poniedziałek.
+ */
+export function taxDay(year: number, month: number): Date {
+  // new Date normalizuje miesiąc 12 → styczeń następnego roku
+  const base = new Date(year, month, 1);
+  const late = base.getMonth() === 0 || base.getMonth() === 7;
+  const d = new Date(year, month, late ? 17 : 12);
+  const dow = d.getDay();
+  return dow === 6 ? addDays(d, 2) : dow === 0 ? addDays(d, 1) : d;
+}
+
+/** Najbliższy dzień podatku albo wypłat (24.) w dniu terminu faktury lub po nim. */
 export function milestoneFor(dueIso: string): Pick<InflowMilestone, 'date' | 'kind'> {
   const d = parseISO(dueIso);
   const y = d.getFullYear();
   const m = d.getMonth();
-  const day = d.getDate();
-  if (day <= 12) return { date: iso(new Date(y, m, 12)), kind: 'tax' };
-  if (day <= 24) return { date: iso(new Date(y, m, 24)), kind: 'salary' };
-  return { date: iso(new Date(y, m + 1, 12)), kind: 'tax' };
+  const tax = iso(taxDay(y, m));
+  if (dueIso <= tax) return { date: tax, kind: 'tax' };
+  const salary = iso(new Date(y, m, 24));
+  if (dueIso <= salary) return { date: salary, kind: 'salary' };
+  return { date: iso(taxDay(y, m + 1)), kind: 'tax' };
 }
 
 /**
- * Nieopłacone faktury rozpisane na 12./24. Po terminie (termin < dziś)
- * idą osobno — nie wiadomo, kiedy wpłyną, więc nie udajemy, że „do 12.".
+ * Nieopłacone faktury rozpisane na podatek/wypłaty. Po terminie (termin < dziś)
+ * idą osobno — nie wiadomo, kiedy wpłyną, więc nie udajemy, że „do 12.”.
  */
 export function inflowSummary(invoices: readonly InflowInvoice[], todayIso: string): InflowSummary {
   const today = parseISO(todayIso);
