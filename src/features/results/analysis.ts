@@ -199,7 +199,9 @@ export function buildYear(data: ResultsYearData, today: Date): YearStat {
     const m = row.m;
     const monthKey = `${year}-${String(m).padStart(2, '0')}`;
     const revenue = Number(row.revenue);
-    const cost = Number(row.labor) + Number(row.expenses);
+    const labor = Number(row.labor);
+    const expenses = Number(row.expenses);
+    const cost = labor + expenses;
     const result = revenue - cost;
 
     const projects: ProjectStat[] = data.projects
@@ -275,8 +277,10 @@ export function buildYear(data: ResultsYearData, today: Date): YearStat {
         live = {
           hours: Math.round(Number(row.hours) * k),
           revenue: revenue * k,
-          cost: cost * k,
-          result: result * k,
+          // zakupy nie rosną z każdym dniem jak wypłaty: jedna duża faktura z początku
+          // miesiąca zawyżałaby prognozę kosztów
+          cost: labor * k + expenses,
+          result: revenue * k - labor * k - expenses,
           done,
           total,
         };
