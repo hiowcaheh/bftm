@@ -178,13 +178,9 @@ Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur�
 - Powiadomienie (dzwonek + push) dla adminów, gdy przyjdzie faktura: kwota, dostawca,
   projekt; kliknięcie otwiera TEN koszt. Dziś `TYPE_ROUTES` (`sw.ts`, `NotificationBell`)
   prowadzi tylko do zakładki → potrzebna kolumna z linkiem w `notifications` i w payloadzie push.
-- Skrzynka: przekazywanie kopii (cPanel → Forwarders) na adres odbiorczy Resend →
-  webhook → Edge Function. Bez hasła do skrzynki. Klucz AI tylko w sekretach Supabase.
-- Baza: tabela `expenses`, bucket `receipts` i `ProjectExpensesSection` już są (ukryte
-  Paragony). UWAGA: funkcje SQL odejmują `amount_gross`, a koszt firmy to kwota bez
-  moms → przy wdrożeniu przejść na `amount_net` we wszystkich pięciu:
-  `finance_month_balance`, `finance_daily`, `finance_project_summary`,
-  `results_year`, `report_hours`.
+- Skrzynka: bezpośrednio przez IMAP (bez Resend i przekazywania). Edge Function `invoice-mail`,
+  dane w `app_secrets` (`invoice_mail_*`), sekret w nagłówku `x-mail-secret`. Na razie tylko
+  tryb sprawdzenia (EXAMINE = tylko odczyt, zwraca liczby). Klucz AI też tylko w sekretach.
 - Moms do odzyskania (życzenie Mateusza): z każdej faktury osobno netto i moms; suma na
   Pulpicie i w Kosztach + ekran z podziałem kwartał → miesiąc → faktura. NIE wchodzi do zysku.
   Rozliczenie kwartalne: Q1 do 12.05, Q2 do 17.08, Q3 do 12.11, Q4 do 12.02 (weekend → poniedziałek,
