@@ -159,6 +159,28 @@ npx tsc --noEmit   # szybki typecheck
   zamiast niego dwukropek, kropka albo „•”.
 - Komunikaty błędów pokazywane użytkownikowi też przez słownik (np. `DuplicateEntryError`
   w godzinach) — 2 z 3 pracowników ma ukraiński.
+- Karta wpływów (0.71, `features/dashboard/inflow.ts`): podatek do 12., w styczniu
+  i sierpniu do 17., weekend → poniedziałek (`taxDay`); wypłaty do 24.
+
+## Zaplanowane: koszty z faktur dostawców (NIE robić bez zgody Mateusza)
+
+Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur”
+
+- Firma ma osobną skrzynkę na faktury (adresu nie zapisujemy, repo jest publiczne).
+  Faktura z maila → PDF odczytany automatycznie → **propozycja** kosztu: wypełniony
+  formularz + PDF w załączniku. Nic się nie liczy, dopóki admin nie zatwierdzi.
+- Zatwierdzony koszt można zawsze poprawić, cofnąć albo usunąć.
+- Faktury papierowe (poczta): zdjęcie, plik z telefonu albo wpis ręczny.
+- W szczegółach projektu sekcja na dole o nazwie **„Koszty”**, nigdy „Faktury”
+  (to słowo = faktury wysyłane klientom). Koszty wchodzą do zysku na Pulpicie.
+- Miejsce, propozycja: bez nowej zakładki; karta na Pulpicie tylko gdy coś czeka +
+  przełącznik Faktury / Koszty w Finansach. Wariant B: pozycja w „Więcej”.
+- Baza: tabela `expenses`, bucket `receipts` i `ProjectExpensesSection` już są (ukryte
+  Paragony). UWAGA: funkcje SQL odejmują `amount_gross`, a koszt firmy to kwota bez
+  moms → przy wdrożeniu przejść na `amount_net` we wszystkich pięciu:
+  `finance_month_balance`, `finance_daily`, `finance_project_summary`,
+  `results_year`, `report_hours`.
+- Odrzucone przez Mateusza: akceptacja godzin i prac dodatkowych przez klienta.
 
 ## Skille projektu (`.claude/skills/`) — używaj zamiast zgadywać
 
