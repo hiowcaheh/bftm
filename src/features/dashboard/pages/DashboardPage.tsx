@@ -10,6 +10,7 @@ import {
   Plus,
   Repeat,
   ReceiptText,
+  ShoppingCart,
 } from 'lucide-react';
 import { differenceInCalendarDays, format, getISODay, getISOWeek, parseISO } from 'date-fns';
 import { Badge } from '@/components/ui/Badge';
@@ -26,6 +27,8 @@ import { useLastOwnEntry } from '@/features/timesheet/hooks';
 import { ChecklistSection } from '@/features/checklist/components/ChecklistSection';
 import { WavyDivider } from '@/components/ui/WavyDivider';
 import { useAllInvoices, useInvoiceSuggestions } from '@/features/finance/hooks';
+import { sumNet } from '@/features/costs/helpers';
+import { usePendingCosts } from '@/features/costs/hooks';
 import { CountUp } from '../components/CountUp';
 import { PushCard } from '../components/PushCard';
 import { ProfitCard } from '../components/ProfitCard';
@@ -92,6 +95,8 @@ export default function DashboardPage() {
       clearTimeout(t3);
     };
   }, [success]);
+  // Faktury dostawców, które ktoś musi zatwierdzić (hook sam się wyłącza bez flagi)
+  const waitingCosts = usePendingCosts().data ?? [];
   // Faktury po terminie (tylko finance_view — hook sam się wyłącza bez flagi)
   const invoices = useAllInvoices();
   // „Do zafakturowania" w karcie wpływów — ten sam cache co w Finansach
@@ -278,6 +283,27 @@ export default function DashboardPage() {
                     n: oldestDays,
                     d: tp('ts.day', oldestDays),
                   })}
+            </p>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-text-secondary" />
+        </Card>
+      )}
+
+      {waitingCosts.length > 0 && (
+        <Card
+          interactive
+          className="flex items-center gap-3 border-l-4 border-accent p-4"
+          onClick={() => navigate('/koszty')}
+        >
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft">
+            <ShoppingCart className="size-6 text-accent" strokeWidth={1.8} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">
+              {t('cost.dashTitle', { n: waitingCosts.length })}
+            </p>
+            <p className="tabular-nums truncate text-xs text-text-secondary">
+              {t('cost.dashSub', { sum: moneyWhole(sumNet(waitingCosts)) })}
             </p>
           </div>
           <ChevronRight className="size-5 shrink-0 text-text-secondary" />

@@ -7,7 +7,7 @@ export interface DashboardKpi {
   activeProjects: number;
   hoursThisMonth: number;
   expensesThisMonth: number;
-  /** Zysk miesiąca jak w Finansach i Rezultacie (przychód z godzin i ryczałtów − koszty pracy − paragony; 0083). */
+  /** Zysk miesiąca jak w Finansach i Rezultacie (przychód z godzin i ryczałtów − koszty pracy − zatwierdzone zakupy bez moms; 0083, 0088). */
   monthProfit: number | null;
   /** Składniki zysku — podpis pod kartą zysku na Pulpicie. */
   monthRevenue: number | null;
@@ -43,7 +43,8 @@ export async function fetchKpi(
       .lte('date', monthTo),
     supabase
       .from('expenses')
-      .select('amount_gross')
+      .select('amount_net')
+      .eq('status', 'approved')
       .gte('date', monthFrom)
       .lte('date', monthTo),
     canFinance
@@ -61,7 +62,7 @@ export async function fetchKpi(
   return {
     activeProjects: projectsRes.count ?? 0,
     hoursThisMonth: (hoursRes.data ?? []).reduce((s, r) => s + r.hours, 0),
-    expensesThisMonth: (expensesRes.data ?? []).reduce((s, r) => s + r.amount_gross, 0),
+    expensesThisMonth: (expensesRes.data ?? []).reduce((s, r) => s + r.amount_net, 0),
     monthProfit:
       revenue !== null && labor !== null && expenses !== null ? revenue - labor - expenses : null,
     monthRevenue: revenue,
