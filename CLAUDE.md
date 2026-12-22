@@ -180,7 +180,7 @@ Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur�
   prowadzi tylko do zakładki → potrzebna kolumna z linkiem w `notifications` i w payloadzie push.
 - Skrzynka: bezpośrednio przez IMAP (bez Resend i przekazywania). Edge Function `invoice-mail`,
   dane w `app_secrets` (`invoice_mail_*`), sekret w nagłówku `x-mail-secret`. Na razie tylko
-  tryb sprawdzenia (EXAMINE = tylko odczyt, zwraca liczby). Klucz AI też tylko w sekretach.
+  tryb sprawdzenia (EXAMINE = tylko odczyt, zwraca liczby). Klucz Claude API: `app_secrets.anthropic_api_key`.
 - Moms do odzyskania (życzenie Mateusza): z każdej faktury osobno netto i moms; suma na
   Pulpicie i w Kosztach + ekran z podziałem kwartał → miesiąc → faktura. NIE wchodzi do zysku.
   Rozliczenie kwartalne: Q1 do 12.05, Q2 do 17.08, Q3 do 12.11, Q4 do 12.02 (weekend → poniedziałek,
