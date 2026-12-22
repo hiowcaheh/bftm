@@ -159,6 +159,25 @@ type ExpenseRow = {
   receipt_path: string | null;
   created_by: string | null;
   created_at: string;
+  /** propozycja → zatwierdzony / „to nie koszt”; liczy się tylko `approved` (0088) */
+  status: 'pending' | 'approved' | 'rejected';
+  source: 'manual' | 'email' | 'photo' | 'file';
+  doc_type: 'invoice' | 'credit_note' | 'receipt' | 'reminder';
+  supplier_org_nr: string | null;
+  invoice_number: string | null;
+  due_date: string | null;
+  currency: string;
+  file_name: string | null;
+  file_pages: number | null;
+  match_kind: 'number' | 'address' | 'name' | null;
+  match_text: string | null;
+  needs_check: string[];
+  unread: boolean;
+  received_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  updated_by: string | null;
+  updated_at: string | null;
 }
 
 type AdditionalWorkRow = {
@@ -304,6 +323,8 @@ type NotificationRow = {
   body: string | null;
   read_at: string | null;
   created_at: string;
+  /** ścieżka w aplikacji, np. „/koszty?k=…” (0088) */
+  link: string | null;
 }
 
 type SettingsRow = {
@@ -636,6 +657,10 @@ export type Database = {
         }>;
       };
       orzeszki_month: { Args: { p_month: string }; Returns: Json };
+      costs_vat_months: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{ month: string; invoices: number; net: number; vat: number }>;
+      };
       orzeszki_outstanding: { Args: Record<PropertyKey, never>; Returns: Json };
       orzeszek_days: { Args: { p_profile: string; p_month: string }; Returns: Json };
       orzeszki_paid_entries: { Args: { p_from: string; p_to: string }; Returns: string[] };
