@@ -4,6 +4,7 @@
 //   check  (ręcznie)   test logowania do skrzynki, zwraca same liczby
 //   dry    (ręcznie)   odczyt kilku faktur BEZ zapisu, do sprawdzania jakości
 //   read   (aplikacja) odczyt jednego pliku z bucketa `receipts` (zdjęcie, PDF)
+//   items  (ręcznie)   ponowny odczyt pozycji w zapisanych kosztach (kwot nie rusza)
 //
 // Dane skrzynki i klucze są WYŁĄCZNIE w `app_secrets`, bo repo jest publiczne.
 // verify_jwt wyłączone: tryby serwerowe autoryzuje sekret w x-mail-secret,
@@ -420,6 +421,60 @@ async function dry(cfg: Config, skip: number, limit: number) {
   }
 }
 
+/** Plik z bucketa `receipts` w postaci, którą przyjmuje odczyt; null = za duży. */
+async function toReadable(file: Blob, path: string) {
+  if (file.size > MAX_BYTES) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 32_768) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 32_768));
+  }
+  return { base64: btoa(binary), mediaType: /\.pdf$/i.test(path) ? 'application/pdf' : 'image/jpeg' };
+}
+
+/**
+ * Ponowny odczyt kosztów wczytanych wcześniej: podmienia opis, o ile nikt go w
+ * międzyczasie nie poprawił, a w niezatwierdzonych też rodzaj „Inne” na dokładniejszy.
+ * Kwot, projektu i zatwierdzenia nie rusza.
+ */
+async function rereadItems(cfg: Config, ids: unknown) {
+  if (!Array.isArray(ids)) return { ok: false, error: 'bad request' };
+  const { data, error } = await supabase
+    .from('expenses')
+    .select('id, status, category, description, receipt_path, amount_gross')
+    .in('id', ids.slice(0, 5))
+    .not('receipt_path', 'is', null);
+  if (error) throw error;
+  const ctx = await loadContext();
+  const results = await Promise.all(
+    data.map(async (e) => {
+      try {
+        const { data: file, error: e1 } = await supabase.storage.from('receipts').download(e.receipt_path);
+        const source = file && (await toReadable(file, e.receipt_path));
+        if (e1 || !source) throw new Error('brak pliku albo za duży');
+        const r = await readInvoice(cfg.anthropic_api_key!, source, ctx);
+        if (!r.description) throw new Error('brak pozycji');
+        const { data: saved, error: e2 } = await supabase
+          .from('expenses')
+          .update({
+            description: r.description,
+            ...(e.status === 'pending' && e.category === 'other' ? { category: r.category } : {}),
+          })
+          .eq('id', e.id)
+          .eq('status', e.status)
+          .eq('description', e.description)
+          .select('id');
+        if (e2) throw e2;
+        // zgodna suma = na pewno ten sam dokument
+        return { id: e.id, saved: saved.length === 1, sameTotal: r.total === Number(e.amount_gross) };
+      } catch (err) {
+        return { id: e.id, error: (err as Error).message.slice(0, 200) };
+      }
+    }),
+  );
+  return { ok: true, results };
+}
+
 /** Zdjęcie albo plik dodany w aplikacji: formularz wypełnia się tak jak z maila. */
 async function readUploaded(req: Request, cfg: Config, path: unknown): Promise<Response> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
@@ -437,18 +492,9 @@ async function readUploaded(req: Request, cfg: Config, path: unknown): Promise<R
 
   const { data: file, error } = await supabase.storage.from('receipts').download(path);
   if (error || !file) return json({ ok: false, error: 'not found' }, 404);
-  const isPdf = /\.pdf$/i.test(path);
-  if (file.size > MAX_BYTES) return json({ ok: false, error: 'too large' }, 413);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 32_768) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 32_768));
-  }
-  const result = await readInvoice(
-    cfg.anthropic_api_key!,
-    { base64: btoa(binary), mediaType: isPdf ? 'application/pdf' : 'image/jpeg' },
-    await loadContext(),
-  );
+  const source = await toReadable(file, path);
+  if (!source) return json({ ok: false, error: 'too large' }, 413);
+  const result = await readInvoice(cfg.anthropic_api_key!, source, await loadContext());
   return json({ ok: true, result });
 }
 
@@ -479,6 +525,7 @@ Deno.serve(async (req: Request) => {
     if (body.mode === 'dry') {
       return json(await dry(cfg, Number(body.skip ?? 0), Math.min(6, Number(body.limit ?? 3))));
     }
+    if (body.mode === 'items') return json(await rereadItems(cfg, body.ids));
     const result = await run(cfg);
     if (!('idle' in result)) await supabase.rpc('invoice_mail_report', { p_ok: true });
     return json(result);

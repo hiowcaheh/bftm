@@ -5,7 +5,15 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.17.0';
 
 const MODEL = 'claude-opus-5-6';
 
-export const CATEGORIES = ['materials', 'equipment', 'fuel', 'subcontractor', 'other'] as const;
+export const CATEGORIES = [
+  'materials',
+  'equipment',
+  'waste',
+  'fuel',
+  'subcontractor',
+  'administration',
+  'other',
+] as const;
 const DOC_TYPES = [
   'invoice',
   'credit_note',
@@ -56,6 +64,7 @@ export interface ReadResult {
   net: number;
   vat: number;
   total: number;
+  /** pozycje z faktury, każda w swojej linii (tak pokazuje je formularz) */
   description: string;
   category: (typeof CATEGORIES)[number];
   projectId: string | null;
@@ -84,7 +93,7 @@ const SCHEMA = {
     net: nullable('number'),
     vat: nullable('number'),
     total: nullable('number'),
-    description: { type: 'string' },
+    items: { type: 'array', items: { type: 'string' } },
     category: { type: 'string', enum: [...CATEGORIES] },
     project_ref: nullable('string'),
     project_evidence_type: { type: 'string', enum: ['number', 'address', 'name', 'none'] },
@@ -103,7 +112,7 @@ const SCHEMA = {
     'net',
     'vat',
     'total',
-    'description',
+    'items',
     'category',
     'project_ref',
     'project_evidence_type',
@@ -136,9 +145,12 @@ invoice_number = fakturanummer, exactly as printed. Not the OCR number, unless t
 
 supplier_name = the seller's company name, not its brand slogan or the payment provider.
 
-description: in Polish, at most 60 characters, what was bought, for example "Tynk, siatka, klej (24 worki)" or "Wynajem rusztowania, październik". No supplier name, no amounts.
+items: in Polish, everything that was bought, one entry per product or service, in the order printed. The reader is a builder checking what came to the site, so use the everyday trade name in Polish, keep the size or type that tells products apart, and put the quantity in brackets, for example "Tynk wapienny gruby, biały (32 worki)", "Taśma maskująca 50 mm (10 rolek)", "Wynajem rusztowania, październik".
+- List every product line; never merge different products or write "and others". Add up the quantities when the same product is printed on several lines. Freight, environmental, pallet and invoice fees are entries too.
+- Bills with many readings or transactions of the same kind (fuel cards, electricity, phone): one entry per kind, with the summed quantity or the period.
+- No prices, no article numbers, no supplier name. At most 90 characters each.
 
-category: materials = building materials and consumables; equipment = tools, machines, scaffolding, rental; fuel = fuel, charging, car costs; subcontractor = work done by another company; other = office, phone, insurance, software, rent and everything else.
+category: materials = building materials and consumables; equipment = tools, machines, scaffolding, rental; waste = removal of rubble and rubbish, containers, tipping fees; fuel = fuel, charging, car costs; subcontractor = building work done by another company; administration = running the company itself: accounting, insurance, software, phone, office, rent, electricity, bank and membership fees; other = only what fits nowhere else.
 
 Project
 - Suppliers print the building site as märkning, godsmärkning, er referens, projekt, leveransadress or in a text line. Compare it with the project list.
@@ -150,6 +162,14 @@ uncertain: list the fields that are hard to read, ambiguous or missing but expec
 
 const isDate = (v: string | null): v is string =>
   !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** Pozycje w liniach; limit chroni formularz przed absurdalnie długą fakturą. */
+const itemLines = (items: unknown[]) =>
+  items
+    .map((x) => String(x).replace(/\s+/g, ' ').trim().slice(0, 160))
+    .filter(Boolean)
+    .slice(0, 100)
+    .join('\n');
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -197,7 +217,7 @@ export async function readInvoice(
   try {
     res = await client.messages.create({
       model: MODEL,
-      max_tokens: 8000,
+      max_tokens: 16000,
       system: INSTRUCTIONS,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [
@@ -283,7 +303,7 @@ export async function readInvoice(
     net,
     vat,
     total,
-    description: String(raw.description).trim().slice(0, 120),
+    description: itemLines(raw.items),
     category: raw.category,
     projectId: project?.id ?? null,
     matchKind: project ? kind : null,
