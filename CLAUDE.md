@@ -162,29 +162,31 @@ npx tsc --noEmit   # szybki typecheck
 - Karta wpływów (0.71, `features/dashboard/inflow.ts`): podatek do 12., w styczniu
   i sierpniu do 17., weekend → poniedziałek (`taxDay`); wypłaty do 24.
 
-## Zaplanowane: koszty z faktur dostawców (NIE robić bez zgody Mateusza)
+## Koszty z faktur dostawców (0.72, migracja 0088)
 
-Ustalenia z 22.12.2026, wizualizacja: artefakt Design „BFTM: Koszty z faktur”
+Moduł `features/costs` (menu „Więcej”, flaga `costs_manage` = tylko admini). Tabela
+`expenses`; stary ukryty moduł `features/expenses` (paragony) zostaje bez zmian.
 
-- Firma ma osobną skrzynkę na faktury (adresu nie zapisujemy, repo jest publiczne).
-  Faktura z maila → PDF odczytany automatycznie → **propozycja** kosztu: wypełniony
-  formularz + PDF w załączniku. Nic się nie liczy, dopóki admin nie zatwierdzi.
-- Zatwierdzony koszt można zawsze poprawić, cofnąć albo usunąć.
-- Faktury papierowe (poczta): zdjęcie, plik z telefonu albo wpis ręczny.
-- W szczegółach projektu sekcja na dole o nazwie **„Koszty”**, nigdy „Faktury”
-  (to słowo = faktury wysyłane klientom). Koszty wchodzą do zysku na Pulpicie.
-- Miejsce (decyzja Mateusza): osobna pozycja **„Koszty” w menu „Więcej”**, NIE w Finansach;
-  do tego karta na Pulpicie tylko gdy coś czeka. Wygląd z wizualizacji zaakceptowany.
-- Powiadomienie (dzwonek + push) dla adminów, gdy przyjdzie faktura: kwota, dostawca,
-  projekt; kliknięcie otwiera TEN koszt. Dziś `TYPE_ROUTES` (`sw.ts`, `NotificationBell`)
-  prowadzi tylko do zakładki → potrzebna kolumna z linkiem w `notifications` i w payloadzie push.
-- Skrzynka: bezpośrednio przez IMAP (bez Resend i przekazywania). Edge Function `invoice-mail`,
-  dane w `app_secrets` (`invoice_mail_*`), sekret w nagłówku `x-mail-secret`. Na razie tylko
-  tryb sprawdzenia (EXAMINE = tylko odczyt, zwraca liczby). Klucz Claude API: `app_secrets.anthropic_api_key`.
-- Moms do odzyskania (życzenie Mateusza): z każdej faktury osobno netto i moms; suma na
-  Pulpicie i w Kosztach + ekran z podziałem kwartał → miesiąc → faktura. NIE wchodzi do zysku.
-  Rozliczenie kwartalne: Q1 do 12.05, Q2 do 17.08, Q3 do 12.11, Q4 do 12.02 (weekend → poniedziałek,
-  jak `taxDay`). Kwota momsu Z FAKTURY, nie liczona jako 25% (12%, 6%, odwrócony moms = 0).
+- **Liczy się tylko `status = 'approved'` i tylko kwota BEZ moms (`amount_net`)** — we
+  wszystkich funkcjach zysku. `pending` = propozycja, `rejected` = „to nie koszt”
+  (do przywrócenia). Trigger `expenses_track` zapisuje, kto zatwierdził i kto poprawił.
+- Moms bierzemy Z FAKTURY, nigdy nie liczymy jako 25% (bywa 12%, 6%, odwrócony = 0).
+  NIE wchodzi do zysku. Terminy: Q1 12.05, Q2 17.08, Q3 12.11, Q4 12.02, weekend →
+  poniedziałek (`moms.ts`, `vatDue`); miesiąc wg daty faktury.
+- Skrzynka: cron co 10 min → Edge Function `invoice-mail` (IMAP tylko do odczytu,
+  `EXAMINE`; odczyt PDF przez Claude API). Bez `app_secrets.invoice_mail_since` nic nie
+  robi. Dane: `invoice_mail_*`, `anthropic_api_key` w `app_secrets`. Dziennik
+  `invoice_mail_items`: usunięty koszt nie wraca. Adresu skrzynki nie zapisujemy w repo.
+- **Duplikat = ten sam dostawca + numer + DATA.** Sam numer nie wystarcza: ubezpieczyciel
+  wysyła co miesiąc fakturę z tym samym numerem i kwotą.
+- Trzy nieudane odczyty → koszt powstaje pusty (`unread`), żeby żadna faktura nie zginęła.
+- Zdjęcie/plik z aplikacji: bucket `receipts/faktury/RRRR/`, potem `invoice-mail`
+  w trybie `read` (JWT admina).
+- Powiadomienie `new_cost` ma `notifications.link` (`/koszty?k=<id>`); link działa
+  w dzwonku i w pushu (`sw.ts`), zamiast zakładki z `TYPE_ROUTES`.
+- W projekcie sekcja nazywa się **„Koszty”**, nigdy „Faktury” (to faktury do klientów).
+- `expenses` ma 3 klucze do `profiles`: w selectach podawać nazwę klucza obcego.
+- Prognoza miesiąca w Rezultacie skaluje tylko wypłaty; zakupy wchodzą bez mnożenia.
 - Odrzucone przez Mateusza: akceptacja godzin i prac dodatkowych przez klienta.
 
 ## Skille projektu (`.claude/skills/`) — używaj zamiast zgadywać
