@@ -15,7 +15,7 @@ export function parseAmount(raw: string): number | null {
 
 /** Kwota netto na liście; obca waluta z kodem, bo nie jest jeszcze w koronach. */
 export function costAmount(c: Pick<Cost, 'amount_net' | 'currency'>): string {
-  return c.currency === 'SEK' ? moneyWhole(c.amount_net) : `${num(c.amount_net)} ${c.currency}`;
+  return c.currency === 'SEK' ? moneyWhole(c.amount_net) : `${amountText(c.amount_net)} ${c.currency}`;
 }
 
 /** Kwota z öre tylko wtedy, gdy je ma: „15 600 kr”, „1 237,50 kr”. */
@@ -23,14 +23,31 @@ export function moneyAuto(value: number): string {
   return Number.isInteger(value) ? moneyWhole(value) : money(value);
 }
 
+/** Kwota do pola, bez „kr”: „3 948,79”, „987,20”, „12 480”. */
+export function amountText(value: number): string {
+  // num() gubi końcowe zero („987,2”), co przy pieniądzach wygląda na ucięte
+  return Number.isInteger(value) ? num(value) : num(value).replace(/,(\d)$/, ',$10');
+}
+
 /** Suma netto; kwot w obcej walucie nie da się dodać do koron. */
 export function sumNet(list: ReadonlyArray<Pick<Cost, 'amount_net' | 'currency'>>): number {
   return list.reduce((s, c) => s + (c.currency === 'SEK' ? Number(c.amount_net) : 0), 0);
 }
 
+/** Pozycje z faktury bez pustych linii. */
+export function costItems(description: string): string[] {
+  return description
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** Pozycje w jednej linii, na listy. */
+export const itemsLine = (description: string) => costItems(description).join(', ');
+
 /** Dostawca, a gdy go nie ma: opis. */
 export function costTitle(c: Pick<Cost, 'supplier' | 'description'>, t: T): string {
-  return c.supplier || c.description || t('cost.noSupplier');
+  return c.supplier || itemsLine(c.description) || t('cost.noSupplier');
 }
 
 /** „15.12”, a dla innego roku „15.12.2025”. */

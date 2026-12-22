@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { moneyWhole } from '@/lib/format';
 import { useI18n } from '@/lib/i18n/context';
 import { EXPENSE_CATEGORY_ORDER } from '@/features/expenses/types';
-import { costAmount, costTitle, shortDate, sumNet } from '../helpers';
+import { costAmount, costTitle, itemsLine, shortDate, sumNet } from '../helpers';
 import { useProjectCosts } from '../hooks';
 import { COST_CATEGORY_COLORS } from '../types';
 import { AddCostSheet } from './AddCostSheet';
@@ -123,14 +123,17 @@ export function ProjectCostsSection({ projectId }: { projectId: string }) {
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[15px]">{costTitle(c, t)}</span>
-                <span className="truncate text-xs text-text-secondary">
-                  {[
-                    c.supplier ? c.description : null,
-                    shortDate(c.date),
-                    c.source === 'photo' ? t('cost.src_photo') : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' • ')}
+                {/* długa lista pozycji nie może wypchnąć daty */}
+                <span className="flex text-xs text-text-secondary">
+                  {c.supplier && c.description && (
+                    <span className="truncate">{itemsLine(c.description)}</span>
+                  )}
+                  <span className="shrink-0 whitespace-pre">
+                    {(c.supplier && c.description ? ' • ' : '') +
+                      [shortDate(c.date), c.source === 'photo' ? t('cost.src_photo') : null]
+                        .filter(Boolean)
+                        .join(' • ')}
+                  </span>
                 </span>
               </span>
               <span className="tabular-nums shrink-0 text-[15px] font-semibold">{costAmount(c)}</span>
