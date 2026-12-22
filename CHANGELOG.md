@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.71.1 — Pulpit: termin podatku w styczniu i sierpniu (2026-12-22)
+
+- Karta wpływów: w **styczniu i sierpniu** podatek płaci się do **17.**, nie do
+  12. (firma z obrotem do 40 mln kr). Gdy termin wypada w weekend, przechodzi na
+  poniedziałek, więc najbliższy to 18 stycznia 2027. Faktury opłacane do tego
+  dnia liczą się teraz „na podatek”, a nie „na wypłaty”.
+
 ## 0.71.0 — Pulpit: zysk i wpływy (2026-12-16)
 
 - Pulpit admina (Finanse): **Zysk miesiąca** na całą szerokość, z podpisem
