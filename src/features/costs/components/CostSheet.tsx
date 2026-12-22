@@ -11,7 +11,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
-import { date as fmtDate, isoDate, moneyWhole, num } from '@/lib/format';
+import { date as fmtDate, isoDate, moneyWhole } from '@/lib/format';
 import { useI18n } from '@/lib/i18n/context';
 import { useSession } from '@/features/auth/SessionProvider';
 import { ProjectPicker, type PickerProject } from '@/features/projects/components/ProjectPicker';
@@ -19,11 +19,22 @@ import { useProjects } from '@/features/projects/hooks';
 import { EXPENSE_CATEGORY_ORDER } from '@/features/expenses/types';
 import type { ExpenseCategory } from '@/types/database';
 import { FileTooLargeError, uploadCostFile } from '../api';
-import { costTitle, dayMonth, moneyAuto, parseAmount, shortDate, vatRate, whenLabel } from '../helpers';
+import {
+  amountText,
+  costItems,
+  costTitle,
+  dayMonth,
+  moneyAuto,
+  parseAmount,
+  shortDate,
+  vatRate,
+  whenLabel,
+} from '../helpers';
 import { useCost, useCostTwin, useDeleteCost, useSaveCost, useSetCostStatus } from '../hooks';
 import { quarterOf, vatDue } from '../moms';
 import type { CheckField, CostInsert, CostWithProject } from '../types';
 import { CostFile } from './CostFile';
+import { ItemsField } from './ItemsField';
 
 /** Pozycja „Firma ogólnie, bez projektu” na liście projektów. */
 const NO_PROJECT = 'none';
@@ -121,8 +132,8 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
   const [date, setDate] = useState(cost?.date ?? isoDate(new Date()));
   const [due, setDue] = useState(cost?.due_date ?? '');
   // nieodczytana faktura: puste pola zamiast zer, które wyglądają jak prawdziwa kwota
-  const [net, setNet] = useState(cost && !cost.unread ? num(cost.amount_net) : '');
-  const [vat, setVat] = useState(cost && !cost.unread ? num(cost.vat_amount) : '');
+  const [net, setNet] = useState(cost && !cost.unread ? amountText(cost.amount_net) : '');
+  const [vat, setVat] = useState(cost && !cost.unread ? amountText(cost.vat_amount) : '');
   const [file, setFile] = useState<File | null>(null);
   const [calendar, setCalendar] = useState<'date' | 'due' | null>(null);
   const [touched, setTouched] = useState<Partial<Record<CheckField, true>>>({});
@@ -178,7 +189,7 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
   const payload = (): CostInsert => ({
     project_id: project && project !== NO_PROJECT ? project : null,
     supplier: supplier.trim() || null,
-    description: description.trim(),
+    description: costItems(description).join('\n'),
     invoice_number: number.trim() || null,
     category,
     date,
@@ -421,10 +432,15 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
         <Card className="flex flex-col gap-1 p-4">
           <p className="text-base font-semibold">{costTitle(cost, t)}</p>
           <p className="text-xs text-text-secondary">
-            {[cost.supplier ? cost.description : null, cost.invoice_number, fmtDate(cost.date)]
-              .filter(Boolean)
-              .join(' • ')}
+            {[cost.invoice_number, fmtDate(cost.date)].filter(Boolean).join(' • ')}
           </p>
+          {cost.supplier && cost.description && (
+            <ul className="list-disc py-1 pl-4.5 text-sm marker:text-accent">
+              {costItems(cost.description).map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          )}
           <p className="tabular-nums text-sm">{t('cost.totalOf', { sum: moneyAuto(cost.amount_gross) })}</p>
         </Card>
         <div className="grid grid-cols-2 gap-3">
@@ -512,12 +528,7 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
 
       {!approved && supplierField}
       <Field label={t('cost.description')}>
-        <input
-          value={description}
-          aria-label={t('cost.description')}
-          className={fieldClasses(false)}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+        <ItemsField label={t('cost.description')} value={description} onChange={setDescription} />
       </Field>
 
       {approved && cost ? (
@@ -588,7 +599,7 @@ function CostForm({ cost, presetProjectId, onClose, onDone }: CostFormProps) {
             <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
               <span className="text-[15px]">{t('cost.toPay')}</span>
               <span className="tabular-nums text-base font-semibold">
-                {foreign ? `${num(total)} ${foreign}` : moneyAuto(total)}
+                {foreign ? `${amountText(total)} ${foreign}` : moneyAuto(total)}
               </span>
             </div>
             {!!vatN && !foreign && (
