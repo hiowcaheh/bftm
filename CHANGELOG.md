@@ -1,11 +1,28 @@
 # Changelog
 
-## 0.71.1 — Pulpit: termin podatku w styczniu i sierpniu (2026-12-22)
+## 0.72.0 — Koszty z faktur, moms do odzyskania, termin podatku (2026-12-22)
 
+- Nowa pozycja **Koszty** w menu „Więcej” (tylko admini). Faktura, która przyjdzie
+  na skrzynkę firmową, jest odczytywana automatycznie i czeka jako propozycja:
+  dostawca, projekt, opis, numer, daty, kwota bez moms, moms i razem, z PDF-em
+  w załączniku. **Dopóki ktoś z adminów jej nie zatwierdzi, nigdzie się nie liczy.**
+- Pola, których odczyt nie jest pewny, świecą się na pomarańczowo. Wszystko można
+  poprawić przed zatwierdzeniem i później; zatwierdzenie można cofnąć, a koszt
+  usunąć. „To nie koszt” odkłada fakturę do „Odrzuconych”, skąd da się ją przywrócić.
+- **Powiadomienie** dla adminów o każdej nowej fakturze: kwota, dostawca, projekt.
+  Kliknięcie otwiera od razu ten koszt.
+- Faktury papierowe: zdjęcie albo plik z telefonu (dane wypełnią się same) lub wpis
+  ręczny. Ta sama faktura dodana drugi raz pokazuje ostrzeżenie.
+- **Moms do odzyskania**: suma na Pulpicie i w Kosztach z dniem rozliczenia, a na
+  osobnym ekranie podział kwartał → miesiąc → faktura.
+- Projekt: na dole sekcja **Koszty** z sumą bez moms i podziałem na rodzaje.
+- Pulpit: karta „Koszty do zatwierdzenia” (tylko gdy coś czeka) i linia „zakupy”
+  przy zysku miesiąca. Zysk na Pulpicie, w Finansach, Raportach i Rezultacie
+  odejmuje zatwierdzone zakupy **bez moms**. W Rezultacie zakupy wchodzą też do
+  wyniku projektu.
 - Karta wpływów: w **styczniu i sierpniu** podatek płaci się do **17.**, nie do
   12. (firma z obrotem do 40 mln kr). Gdy termin wypada w weekend, przechodzi na
-  poniedziałek, więc najbliższy to 18 stycznia 2027. Faktury opłacane do tego
-  dnia liczą się teraz „na podatek”, a nie „na wypłaty”.
+  poniedziałek, więc najbliższy to 18 stycznia 2027.
 
 ## 0.71.0 — Pulpit: zysk i wpływy (2026-12-16)
 
