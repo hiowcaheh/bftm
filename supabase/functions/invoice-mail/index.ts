@@ -1,12 +1,20 @@
-// Edge Function `invoice-mail` — łączy się przez IMAP ze skrzynką na faktury
-// kosztowe. Dane skrzynki (host, login, hasło) są WYŁĄCZNIE w `app_secrets`,
-// bo repo jest publiczne. verify_jwt wyłączone: autoryzuje sekret w nagłówku
-// x-mail-secret (tak samo jak funkcja `push`).
+// Edge Function `invoice-mail` — faktury kosztowe ze skrzynki i ze zdjęć.
 //
-// Na razie tylko tryb `check`: sprawdza logowanie i zwraca same liczby.
-// Skrzynka otwierana przez EXAMINE (tylko odczyt), więc maile nie tracą
-// stanu „nieprzeczytane”.
+//   run    (cron)      nowe maile → PDF → odczyt AI → propozycja kosztu (`pending`)
+//   check  (ręcznie)   test logowania do skrzynki, zwraca same liczby
+//   dry    (ręcznie)   odczyt kilku faktur BEZ zapisu, do sprawdzania jakości
+//   read   (aplikacja) odczyt jednego pliku z bucketa `receipts` (zdjęcie, PDF)
+//
+// Dane skrzynki i klucze są WYŁĄCZNIE w `app_secrets`, bo repo jest publiczne.
+// verify_jwt wyłączone: tryby serwerowe autoryzuje sekret w x-mail-secret,
+// a `read` sprawdza token zalogowanego admina.
+// Skrzynka otwierana przez EXAMINE (tylko odczyt), więc maile nie tracą stanu
+// „nieprzeczytane” i nic w niej nie zmieniamy.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { Imap, attachmentBase64, parseMail, quoted } from './imap.ts';
+import type { Attachment, MailInfo } from './imap.ts';
+import { AccountError, readInvoice } from './read.ts';
+import type { CheckField, ReadContext, ReadResult } from './read.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -18,122 +26,472 @@ const KEYS = [
   'invoice_mail_user',
   'invoice_mail_password',
   'invoice_mail_fn_secret',
+  'invoice_mail_since',
+  'anthropic_api_key',
 ];
-const TIMEOUT_MS = 25_000;
+type Config = Partial<Record<string, string>>;
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Większych plików nie wysyłamy do odczytu: limit pamięci funkcji. */
+const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_ATTEMPTS = 3;
+/** Po tym czasie nie zaczynamy kolejnej faktury (funkcja żyje najwyżej 150 s). */
+const START_LIMIT_MS = 45_000;
+/** Starsze maile (pierwsze wczytanie skrzynki) nie wysyłają powiadomień. */
+const NOTIFY_MAX_AGE_MS = 3 * 86_400_000;
 
-/** Tekst w cudzysłowie IMAP: hasło może zawierać " albo \. */
-const quoted = (s: string) => `"${s.replace(/[\\"]/g, '\\$&')}"`;
+// ---------------------------------------------------------------------------
+// Skrzynka
+// ---------------------------------------------------------------------------
+async function openInbox(cfg: Config) {
+  const imap = await Imap.connect(cfg.invoice_mail_host!);
+  await imap.command(
+    'LOGIN',
+    `${quoted(cfg.invoice_mail_user!)} ${quoted(cfg.invoice_mail_password!)}`,
+  );
+  const box = (await imap.command('EXAMINE', 'INBOX')).map((r) => r.text).join('\n');
+  return {
+    imap,
+    total: Number(/\* (\d+) EXISTS/.exec(box)?.[1] ?? 0),
+    validity: Number(/UIDVALIDITY (\d+)/.exec(box)?.[1] ?? 0),
+  };
+}
 
-/** Minimalny klient IMAP: komenda → odpowiedź do linii z jej znacznikiem. */
-class Imap {
-  private n = 0;
-  private buf = '';
-  private readonly decoder = new TextDecoder('latin1');
-  private constructor(private readonly conn: Deno.TlsConn) {}
+async function searchSince(imap: Imap, day: Date): Promise<number[]> {
+  const since = `${day.getUTCDate()}-${MONTHS[day.getUTCMonth()]}-${day.getUTCFullYear()}`;
+  const found = await imap.command('UID SEARCH', `SINCE ${since}`);
+  return found
+    .filter((r) => r.text.startsWith('* SEARCH'))
+    .flatMap((r) => r.text.slice(8).trim().split(/\s+/))
+    .map(Number)
+    .filter(Boolean);
+}
 
-  static async connect(hostname: string): Promise<Imap> {
-    const imap = new Imap(await Deno.connectTls({ hostname, port: 993 }));
-    await imap.readUntil(/^\* (?:OK|PREAUTH)[^\r\n]*\r\n/);
-    return imap;
-  }
-
-  private async readUntil(end: RegExp): Promise<string> {
-    const chunk = new Uint8Array(32_768);
-    for (;;) {
-      const m = end.exec(this.buf);
-      if (m) {
-        const stop = m.index + m[0].length;
-        const out = this.buf.slice(0, stop);
-        this.buf = this.buf.slice(stop);
-        return out;
-      }
-      const read = await this.conn.read(chunk);
-      if (read === null) throw new Error('serwer zamknął połączenie');
-      this.buf += this.decoder.decode(chunk.subarray(0, read));
+async function fetchMails(imap: Imap, uids: number[]): Promise<MailInfo[]> {
+  const out: MailInfo[] = [];
+  for (let i = 0; i < uids.length; i += 50) {
+    const res = await imap.command(
+      'UID FETCH',
+      `${uids.slice(i, i + 50).join(',')} (UID INTERNALDATE ENVELOPE BODYSTRUCTURE)`,
+    );
+    for (const r of res) {
+      const mail = parseMail(r);
+      if (mail) out.push(mail);
     }
   }
+  return out;
+}
 
-  async command(name: string, args = ''): Promise<string> {
-    const tag = `A${++this.n}`;
-    const bytes = new TextEncoder().encode(`${tag} ${name}${args ? ` ${args}` : ''}\r\n`);
-    for (let sent = 0; sent < bytes.length; ) sent += await this.conn.write(bytes.subarray(sent));
-    const out = await this.readUntil(new RegExp(`(?:^|\\r\\n)${tag} (?:OK|NO|BAD)[^\\r\\n]*\\r\\n`));
-    // w błędzie tylko nazwa komendy i odpowiedź serwera, nigdy argumenty (hasło)
-    const status = new RegExp(`(?:^|\\r\\n)${tag} (OK|NO|BAD)([^\\r\\n]*)\\r\\n$`).exec(out);
-    if (status?.[1] !== 'OK') throw new Error(`${name}: ${status?.[1]}${status?.[2] ?? ''}`);
-    return out;
+async function fetchPdf(imap: Imap, uid: number, att: Pick<Attachment, 'part' | 'encoding'>) {
+  const res = await imap.command('UID FETCH', `${uid} (BODY.PEEK[${att.part}])`);
+  const raw = res.find((r) => r.literals.length)?.literals[0];
+  if (!raw) throw new Error('brak załącznika w odpowiedzi serwera');
+  return attachmentBase64(raw, att.encoding);
+}
+
+const toBytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------------------------------------------------------------------------
+// Baza
+// ---------------------------------------------------------------------------
+async function loadContext(): Promise<Pick<ReadContext, 'company' | 'projects'>> {
+  const [settings, projects] = await Promise.all([
+    supabase.from('settings').select('value').eq('key', 'company_details').maybeSingle(),
+    supabase
+      .from('projects')
+      .select('id, number, name, address, client:clients(name)')
+      .neq('status', 'cancelled')
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ]);
+  if (projects.error) throw projects.error;
+  const company = (settings.data?.value ?? {}) as { name?: string; org_nr?: string };
+  return {
+    company: { name: company.name ?? 'BFTM', orgNr: company.org_nr ?? '' },
+    projects: (projects.data ?? []).map((p) => ({
+      id: p.id,
+      number: p.number,
+      name: p.name,
+      address: p.address,
+      client: (p.client as unknown as { name: string } | null)?.name ?? null,
+    })),
+  };
+}
+
+/**
+ * Ta sama faktura już jest (np. przypomnienie albo drugi mail). Sam numer nie wystarcza:
+ * ubezpieczyciel wystawia co miesiąc nową fakturę z tym samym numerem i kwotą.
+ */
+async function findDuplicate(r: ReadResult) {
+  if (!r.invoiceNumber) return null;
+  const { data, error } = await supabase.rpc('expense_find_duplicate', {
+    p_supplier: r.supplier,
+    p_org_nr: r.supplierOrgNr,
+    p_number: r.invoiceNumber,
+  });
+  if (error) throw error;
+  const found = data as Array<{ id: string; amount_gross: number; date: string }>;
+  // przypomnienie ma własną datę, więc szukamy samej faktury po numerze
+  if (r.docType === 'reminder') return found[0] ?? null;
+  return found.find((d) => d.date === r.date) ?? null;
+}
+
+interface MailItem {
+  id: string;
+  uid: number;
+  part: string;
+  encoding: string;
+  file_name: string;
+  size: number;
+  subject: string | null;
+  sender: string | null;
+  received_at: string;
+  attempts: number;
+}
+
+async function finishItem(id: string, patch: Record<string, unknown>) {
+  const { error } = await supabase
+    .from('invoice_mail_items')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+async function saveExpense(
+  item: MailItem,
+  bytes: Uint8Array | null,
+  fields: Record<string, unknown>,
+): Promise<string> {
+  let path: string | null = null;
+  if (bytes) {
+    path = `faktury/${item.received_at.slice(0, 4)}/${crypto.randomUUID()}.pdf`;
+    const { error } = await supabase.storage
+      .from('receipts')
+      .upload(path, bytes, { contentType: 'application/pdf' });
+    if (error) throw error;
   }
+  const { data, error } = await supabase
+    .from('expenses')
+    .insert({
+      status: 'pending',
+      source: 'email',
+      receipt_path: path,
+      file_name: item.file_name,
+      received_at: item.received_at,
+      ...fields,
+    })
+    .select('id')
+    .single();
+  if (error) {
+    if (path) await supabase.storage.from('receipts').remove([path]);
+    throw error;
+  }
+  if (Date.now() - Date.parse(item.received_at) < NOTIFY_MAX_AGE_MS) {
+    // powiadomienie nie może cofnąć zapisanego kosztu
+    const { error: e } = await supabase.rpc('expense_notify_admins', { p_id: data.id });
+    if (e) console.error('powiadomienie:', e.message);
+  }
+  return data.id;
+}
 
-  close() {
-    try {
-      this.conn.close();
-    } catch {
-      // już zamknięte
+async function processItem(
+  imap: Imap,
+  item: MailItem,
+  ctx: Pick<ReadContext, 'company' | 'projects'>,
+  apiKey: string,
+): Promise<string> {
+  let bytes: Uint8Array | null = null;
+  try {
+    // funkcja padła na tym pliku kilka razy (np. za mało pamięci): nie próbujemy znowu
+    if (item.attempts > MAX_ATTEMPTS) throw new Error('odczyt przerywany');
+    const base64 = await fetchPdf(imap, item.uid, item);
+    bytes = toBytes(base64);
+    const hash = await sha256(bytes);
+    const { data: same } = await supabase
+      .from('invoice_mail_items')
+      .select('id')
+      .eq('sha256', hash)
+      .eq('status', 'done')
+      .neq('id', item.id)
+      .limit(1);
+    if (same?.length) {
+      await finishItem(item.id, { status: 'duplicate', sha256: hash, note: 'ten sam plik' });
+      return 'duplicate';
     }
+    if (bytes.length > MAX_BYTES) throw new Error('plik za duży do odczytu');
+
+    const r = await readInvoice(
+      apiKey,
+      { base64, mediaType: 'application/pdf' },
+      { ...ctx, subject: item.subject ?? undefined, sender: item.sender ?? undefined },
+    );
+    const duplicate = await findDuplicate(r);
+    // Przypomnienie pokazujemy tylko, gdy samej faktury nie mamy (mogła przyjść pocztą)
+    const worthShowing = r.isCost || r.docType === 'reminder';
+    if (!worthShowing) {
+      await finishItem(item.id, { status: 'skipped', sha256: hash, note: r.docType });
+      return 'skipped';
+    }
+    if (duplicate && (r.docType === 'reminder' || Math.abs(duplicate.amount_gross - r.total) <= 1)) {
+      await finishItem(item.id, {
+        status: 'duplicate',
+        sha256: hash,
+        note: r.docType,
+        expense_id: duplicate.id,
+      });
+      return 'duplicate';
+    }
+    const check = new Set<CheckField>(r.check);
+    // ten sam numer i data, ale inna kwota: niech rozstrzygnie człowiek
+    if (duplicate) check.add('invoice_number').add('amounts');
+    if (r.docType === 'reminder') check.add('amounts');
+
+    const id = await saveExpense(item, bytes, {
+      doc_type: r.docType,
+      description: r.description || item.file_name,
+      supplier: r.supplier || null,
+      supplier_org_nr: r.supplierOrgNr,
+      invoice_number: r.invoiceNumber,
+      category: r.category,
+      project_id: r.projectId,
+      match_kind: r.matchKind,
+      match_text: r.matchText,
+      date: r.date ?? item.received_at.slice(0, 10),
+      due_date: r.dueDate,
+      currency: r.currency,
+      amount_net: r.net,
+      vat_amount: r.vat,
+      amount_gross: r.total,
+      file_pages: r.pages,
+      needs_check: [...check],
+    });
+    await finishItem(item.id, { status: 'done', sha256: hash, note: null, expense_id: id });
+    return 'done';
+  } catch (err) {
+    const message = (err as Error).message ?? String(err);
+    if (err instanceof AccountError) {
+      await finishItem(item.id, { status: 'new', attempts: item.attempts - 1, note: message });
+      throw err;
+    }
+    if (item.attempts < MAX_ATTEMPTS) {
+      await finishItem(item.id, { status: 'failed', note: message.slice(0, 300) });
+      return 'failed';
+    }
+    // Trzeci raz się nie udało: koszt i tak musi się pokazać, do wypełnienia ręcznie
+    const id = await saveExpense(item, bytes, {
+      doc_type: 'invoice',
+      description: item.file_name,
+      supplier: item.sender?.replace(/\s*<.*$/, '') || null,
+      category: 'other',
+      date: item.received_at.slice(0, 10),
+      needs_check: ['supplier', 'invoice_number', 'date', 'due_date', 'amounts', 'category'],
+      unread: true,
+    });
+    await finishItem(item.id, {
+      status: 'done',
+      note: `ręcznie: ${message}`.slice(0, 300),
+      expense_id: id,
+    });
+    return 'manual';
   }
 }
 
-async function check(host: string, user: string, password: string, days: number) {
-  const imap = await Imap.connect(host);
-  const timer = setTimeout(() => imap.close(), TIMEOUT_MS);
+// ---------------------------------------------------------------------------
+// Tryby
+// ---------------------------------------------------------------------------
+async function run(cfg: Config) {
+  const started = Date.now();
+  // bez daty startu funkcja nic nie robi: skrzynkę włączamy świadomie
+  if (!cfg.invoice_mail_since) return { ok: true, idle: true };
+  const { imap, validity } = await openInbox(cfg);
   try {
-    await imap.command('LOGIN', `${quoted(user)} ${quoted(password)}`);
-    const box = await imap.command('EXAMINE', 'INBOX');
-    const d = new Date(Date.now() - days * 86_400_000);
-    const since = `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
-    const found = await imap.command('UID SEARCH', `SINCE ${since}`);
-    const uids = (/\* SEARCH([\d ]*)/.exec(found)?.[1] ?? '').trim().split(/\s+/).filter(Boolean);
+    const uids = await searchSince(imap, new Date(cfg.invoice_mail_since));
+    const { data: fresh, error } = await supabase.rpc('invoice_mail_unseen', {
+      p_validity: validity,
+      p_uids: uids,
+    });
+    if (error) throw error;
+    const mails = await fetchMails(imap, ((fresh ?? []) as unknown[]).map(Number));
+    const rows = mails.flatMap((m): Array<Record<string, unknown>> => {
+      const base = {
+        uid_validity: validity,
+        uid: m.uid,
+        subject: m.subject.slice(0, 300) || null,
+        sender: [m.fromName, m.fromAddress && `<${m.fromAddress}>`].filter(Boolean).join(' ') || null,
+        received_at: m.receivedAt.toISOString(),
+      };
+      // mail bez PDF też zapamiętujemy, żeby nie pytać o niego co 10 minut
+      if (!m.pdfs.length) return [{ ...base, part: '', status: 'skipped', note: 'bez PDF' }];
+      return m.pdfs.map((p) => ({
+        ...base,
+        part: p.part,
+        encoding: p.encoding,
+        file_name: p.fileName.slice(0, 200),
+        size: p.size,
+        status: 'new',
+      }));
+    });
+    if (rows.length) {
+      const { error: e } = await supabase
+        .from('invoice_mail_items')
+        .upsert(rows, { onConflict: 'uid_validity,uid,part', ignoreDuplicates: true });
+      if (e) throw e;
+    }
 
-    let withPdf = 0;
-    let pdfs = 0;
-    if (uids.length) {
-      const res = await imap.command('UID FETCH', `${uids.join(',')} (BODYSTRUCTURE)`);
-      for (const part of res.split(/(?:^|\r\n)\* \d+ FETCH /).slice(1)) {
-        // część dostawców wysyła PDF jako application/octet-stream z nazwą .pdf
-        const n = Math.max(
-          (part.match(/"application" "pdf"/gi) ?? []).length,
-          (part.match(/"(?:file)?name\*?" "[^"]*\.pdf"/gi) ?? []).length > 0 ? 1 : 0,
-        );
-        if (n) withPdf++;
-        pdfs += n;
-      }
+    const ctx = await loadContext();
+    const counts: Record<string, number> = {};
+    while (Date.now() - started < START_LIMIT_MS) {
+      const { data: next, error: e } = await supabase.rpc('invoice_mail_claim', {
+        p_validity: validity,
+      });
+      if (e) throw e;
+      const item = (next as MailItem[])[0];
+      if (!item) break;
+      const result = await processItem(imap, item, ctx, cfg.anthropic_api_key!);
+      counts[result] = (counts[result] ?? 0) + 1;
     }
     await imap.command('LOGOUT').catch(() => {});
-    return {
-      ok: true,
-      inbox: Number(/\* (\d+) EXISTS/.exec(box)?.[1] ?? 0),
-      days,
-      messages: uids.length,
-      withPdf,
-      pdfs,
-    };
+    return { ok: true, newMails: mails.length, ...counts };
   } finally {
-    clearTimeout(timer);
     imap.close();
   }
 }
 
+async function check(cfg: Config, days: number) {
+  const { imap, total } = await openInbox(cfg);
+  try {
+    const uids = await searchSince(imap, new Date(Date.now() - days * 86_400_000));
+    const mails = await fetchMails(imap, uids);
+    return {
+      ok: true,
+      inbox: total,
+      days,
+      messages: mails.length,
+      withPdf: mails.filter((m) => m.pdfs.length).length,
+      pdfs: mails.reduce((s, m) => s + m.pdfs.length, 0),
+      maxKb: Math.round(Math.max(0, ...mails.flatMap((m) => m.pdfs.map((p) => p.size))) / 1024),
+    };
+  } finally {
+    imap.close();
+  }
+}
+
+/** Próba jakości: czyta wybrane faktury i oddaje wynik, niczego nie zapisuje. */
+async function dry(cfg: Config, skip: number, limit: number) {
+  const { imap } = await openInbox(cfg);
+  try {
+    const uids = await searchSince(imap, new Date(Date.now() - 90 * 86_400_000));
+    const mails = (await fetchMails(imap, uids)).reverse();
+    const files = mails.flatMap((m) => m.pdfs.map((p) => ({ m, p }))).slice(skip, skip + limit);
+    const ctx = await loadContext();
+    const loaded = [];
+    for (const f of files) loaded.push({ ...f, base64: await fetchPdf(imap, f.m.uid, f.p) });
+    const results = await Promise.all(
+      loaded.map(async ({ m, p, base64 }) => {
+        const t = Date.now();
+        try {
+          const r = await readInvoice(
+            cfg.anthropic_api_key!,
+            { base64, mediaType: 'application/pdf' },
+            { ...ctx, subject: m.subject, sender: m.fromName },
+          );
+          const project = ctx.projects.find((x) => x.id === r.projectId)?.name ?? null;
+          return { ms: Date.now() - t, kb: Math.round(p.size / 1024), ...r, projectId: project };
+        } catch (err) {
+          return { ms: Date.now() - t, error: (err as Error).message.slice(0, 300) };
+        }
+      }),
+    );
+    return { ok: true, total: uids.length, results };
+  } finally {
+    imap.close();
+  }
+}
+
+/** Zdjęcie albo plik dodany w aplikacji: formularz wypełnia się tak jak z maila. */
+async function readUploaded(req: Request, cfg: Config, path: unknown): Promise<Response> {
+  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  const { data: auth } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
+  if (!auth.user) return json({ ok: false, error: 'unauthorized' }, 401);
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, active')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+  if (profile?.role !== 'admin' || !profile.active) {
+    return json({ ok: false, error: 'forbidden' }, 403);
+  }
+  if (typeof path !== 'string' || !path) return json({ ok: false, error: 'bad request' }, 400);
+
+  const { data: file, error } = await supabase.storage.from('receipts').download(path);
+  if (error || !file) return json({ ok: false, error: 'not found' }, 404);
+  const isPdf = /\.pdf$/i.test(path);
+  if (file.size > MAX_BYTES) return json({ ok: false, error: 'too large' }, 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 32_768) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 32_768));
+  }
+  const result = await readInvoice(
+    cfg.anthropic_api_key!,
+    { base64: btoa(binary), mediaType: isPdf ? 'application/pdf' : 'image/jpeg' },
+    await loadContext(),
+  );
+  return json({ ok: true, result });
+}
+
 Deno.serve(async (req: Request) => {
-  if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ ok: false, error: 'method not allowed' }, 405);
 
   const { data, error } = await supabase.from('app_secrets').select('key, value').in('key', KEYS);
-  if (error) return new Response('config error', { status: 500 });
-  const cfg = Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as Record<string, string>;
+  if (error) return json({ ok: false, error: 'config' }, 500);
+  const cfg: Config = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+
+  if (body.mode === 'read') {
+    try {
+      return await readUploaded(req, cfg, body.path);
+    } catch (err) {
+      console.error('read:', (err as Error).message);
+      return json({ ok: false, error: 'read failed' }, 502);
+    }
+  }
 
   const secret = cfg.invoice_mail_fn_secret;
   if (!secret || req.headers.get('x-mail-secret') !== secret) {
-    return new Response('unauthorized', { status: 401 });
+    return json({ ok: false, error: 'unauthorized' }, 401);
   }
-  if (!cfg.invoice_mail_host || !cfg.invoice_mail_user || !cfg.invoice_mail_password) {
-    return Response.json({ ok: false, error: 'brak danych skrzynki' }, { status: 500 });
-  }
-
   try {
-    return Response.json(
-      await check(cfg.invoice_mail_host, cfg.invoice_mail_user, cfg.invoice_mail_password, 90),
-    );
+    if (body.mode === 'check') return json(await check(cfg, Number(body.days ?? 90)));
+    if (body.mode === 'dry') {
+      return json(await dry(cfg, Number(body.skip ?? 0), Math.min(6, Number(body.limit ?? 3))));
+    }
+    const result = await run(cfg);
+    if (!('idle' in result)) await supabase.rpc('invoice_mail_report', { p_ok: true });
+    return json(result);
   } catch (err) {
-    return Response.json({ ok: false, error: (err as Error).message }, { status: 502 });
+    const message = (err as Error).message;
+    console.error(`${String(body.mode ?? 'run')}:`, message);
+    // po dobie bez udanego sprawdzenia admini dostają powiadomienie
+    if (!body.mode || body.mode === 'run') {
+      await supabase.rpc('invoice_mail_report', {
+        p_ok: false,
+        p_reason: err instanceof AccountError ? 'ai' : 'mail',
+      });
+    }
+    return json({ ok: false, error: message }, 502);
   }
 });
