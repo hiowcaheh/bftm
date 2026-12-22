@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     return new Response('unauthorized', { status: 401 });
   }
 
-  const { recipient_id, title, body, type, unread } = await req.json();
+  const { recipient_id, title, body, type, link, unread } = await req.json();
   if (!recipient_id || !title) return new Response('bad request', { status: 400 });
 
   const { data: subs, error } = await supabase
@@ -51,6 +51,8 @@ Deno.serve(async (req: Request) => {
     title,
     body: body ?? '',
     type: type ?? 'info',
+    // kliknięcie otwiera konkretną rzecz, np. ten koszt
+    link: typeof link === 'string' ? link : undefined,
     unread: typeof unread === 'number' ? unread : undefined,
   });
   let sent = 0;

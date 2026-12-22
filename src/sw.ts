@@ -69,6 +69,8 @@ interface PushPayload {
   title: string;
   body?: string;
   type?: string;
+  /** ścieżka w aplikacji, np. „/koszty?k=…” */
+  link?: string;
   unread?: number;
 }
 
@@ -122,7 +124,7 @@ self.addEventListener('push', (event) => {
         body: data.body || undefined,
         icon: '/icons/icon-192.png',
         badge: '/icons/icon-192.png',
-        data: { type: data.type ?? 'info' },
+        data: { type: data.type ?? 'info', link: data.link },
       });
     })(),
   );
@@ -144,8 +146,11 @@ const TYPE_ROUTES: Record<string, string> = {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const type = (event.notification.data as { type?: string } | undefined)?.type ?? 'info';
-  const url = TYPE_ROUTES[type] ?? '/#/';
+  const data = event.notification.data as { type?: string; link?: string } | undefined;
+  // własny link (np. konkretny koszt) jest ważniejszy niż zakładka dla typu
+  const url = data?.link?.startsWith('/')
+    ? `/#${data.link}`
+    : (TYPE_ROUTES[data?.type ?? 'info'] ?? '/#/');
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

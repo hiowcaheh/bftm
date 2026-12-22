@@ -17,6 +17,7 @@ import {
   MapPin,
   Megaphone,
   ReceiptText,
+  ShoppingCart,
   X,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -45,6 +46,8 @@ const TYPE_STYLES: Record<
   hours_reminder: { icon: AlarmClock, className: 'bg-warning-soft text-warning' },
   viz_point_status: { icon: MapPin, className: 'bg-accent-soft text-accent' },
   invoice_overdue: { icon: FileWarning, className: 'bg-error-soft text-error' },
+  new_cost: { icon: ShoppingCart, className: 'bg-accent-soft text-accent' },
+  cost_mail_error: { icon: FileWarning, className: 'bg-warning-soft text-warning' },
   info: { icon: Info, className: 'bg-info-soft text-info' },
 };
 
@@ -121,7 +124,8 @@ export function NotificationBell() {
               const Icon = style.icon;
               const isSummary = n.type === 'weekly_summary';
               const isAnnouncement = n.type === 'announcement';
-              const route = TYPE_ROUTES[n.type];
+              // powiadomienie z własnym linkiem otwiera konkretną rzecz (np. ten koszt)
+              const route = n.link ?? TYPE_ROUTES[n.type];
               return (
                 <button
                   key={n.id}
