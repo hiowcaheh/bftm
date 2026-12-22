@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.72.1 — Pełny opis faktury w punktach, nowe rodzaje kosztów (2026-12-22)
+
+- **Koszty: opis w punktach.** Każda pozycja z faktury ma swoją linię, a okno
+  rozciąga się tak, żeby wszystko było widać. Wcześniej opis był jedną linią, która
+  ucinała się w połowie. Tak samo wygląda faktura otwarta później, z Kosztów albo
+  z projektu. Każdy punkt da się poprawić: Enter dodaje nowy, Backspace w pustym go
+  usuwa.
+- Odczyt faktury zapisuje teraz **wszystkie pozycje z ilościami**, a nie krótkie
+  streszczenie.
+- Nowe rodzaje kosztów: **Wywóz śmieci** i **Administracja** (księgowość, ubezpieczenie,
+  programy, telefon, prąd). Odczyt faktur sam je rozpoznaje.
+- Kwoty z öre mają zawsze dwa miejsca po przecinku („987,20”, nie „987,2”).
+
 ## 0.72.0 — Koszty z faktur, moms do odzyskania, termin podatku (2026-12-22)
 
 - Nowa pozycja **Koszty** w menu „Więcej” (tylko admini). Faktura, która przyjdzie
