@@ -395,6 +395,7 @@ const pl: Dict = {
     errDelete: 'Nie udało się usunąć projektu — ma powiązane wpisy (godziny, koszty)',
   },
   cost: {
+    qty: 'ilość',
     newTitle: 'Nowy koszt',
     oneTitle: 'Koszt',
     nOfM: '{n} z {m}',
@@ -1954,6 +1955,7 @@ const sv: Dict = {
     errDelete: 'Det gick inte att ta bort projektet — det har kopplade poster (timmar, kostnader)',
   },
   cost: {
+    qty: 'antal',
     newTitle: 'Ny kostnad',
     oneTitle: 'Kostnad',
     nOfM: '{n} av {m}',
@@ -3505,6 +3507,7 @@ const en: Dict = {
     errDelete: 'Could not delete the project — it has linked entries (hours, expenses)',
   },
   cost: {
+    qty: 'qty',
     newTitle: 'New cost',
     oneTitle: 'Cost',
     nOfM: '{n} of {m}',
@@ -5059,6 +5062,7 @@ const uk: Dict = {
     errDelete: 'Не вдалося видалити проєкт — він має пов’язані записи (години, витрати)',
   },
   cost: {
+    qty: 'к-сть',
     newTitle: 'Нова витрата',
     oneTitle: 'Витрата',
     nOfM: '{n} з {m}',
