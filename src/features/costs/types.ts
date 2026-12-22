@@ -45,7 +45,9 @@ export interface ReadResult {
 export const COST_CATEGORY_COLORS: Record<Cost['category'], string> = {
   materials: '#cc0000',
   equipment: '#5b6477',
+  waste: '#8a6d3b',
   fuel: '#e65100',
   subcontractor: '#1565c0',
+  administration: '#6b4fa0',
   other: '#a3a9b5',
 };

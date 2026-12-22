@@ -10,7 +10,14 @@ export type ProjectStatus = 'offer' | 'active' | 'paused' | 'completed' | 'cance
 export type BillingType = 'hourly' | 'fixed' | 'mixed';
 export type WorkHoursStatus = 'draft' | 'approved' | 'invoiced';
 export type AbsenceType = 'sick' | 'vacation' | 'unpaid' | 'vab' | 'other';
-export type ExpenseCategory = 'materials' | 'equipment' | 'fuel' | 'subcontractor' | 'other';
+export type ExpenseCategory =
+  | 'materials'
+  | 'equipment'
+  | 'waste'
+  | 'fuel'
+  | 'subcontractor'
+  | 'administration'
+  | 'other';
 export type AdditionalWorkStatus = 'proposed' | 'approved' | 'rejected' | 'invoiced';
 export type OfferStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
 export type ClientType = 'private' | 'company';

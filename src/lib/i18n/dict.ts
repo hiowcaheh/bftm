@@ -532,8 +532,10 @@ const pl: Dict = {
   ecat: {
     materials: 'Materiały',
     equipment: 'Sprzęt',
+    waste: 'Wywóz śmieci',
     fuel: 'Paliwo',
     subcontractor: 'Podwykonawca',
+    administration: 'Administracja',
     other: 'Inne',
   },
   cli: {
@@ -2092,8 +2094,10 @@ const sv: Dict = {
   ecat: {
     materials: 'Material',
     equipment: 'Utrustning',
+    waste: 'Avfall',
     fuel: 'Bränsle',
     subcontractor: 'Underentreprenör',
+    administration: 'Administration',
     other: 'Övrigt',
   },
   cli: {
@@ -3638,8 +3642,10 @@ const en: Dict = {
   ecat: {
     materials: 'Materials',
     equipment: 'Equipment',
+    waste: 'Waste removal',
     fuel: 'Fuel',
     subcontractor: 'Subcontractor',
+    administration: 'Administration',
     other: 'Other',
   },
   cli: {
@@ -5190,8 +5196,10 @@ const uk: Dict = {
   ecat: {
     materials: 'Матеріали',
     equipment: 'Обладнання',
+    waste: 'Вивіз сміття',
     fuel: 'Паливо',
     subcontractor: 'Субпідрядник',
+    administration: 'Адміністрація',
     other: 'Інше',
   },
   cli: {
